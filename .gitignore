@@ -1,0 +1,10 @@
+.venv/
+.venv-convert/
+__pycache__/
+*.pyc
+data/
+models_cache/**
+!models_cache/manifest.json
+!models_cache/weights.path
+!models_cache/.gitkeep
+runtime/

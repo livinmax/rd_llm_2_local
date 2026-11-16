@@ -1,0 +1,28 @@
+{
+  "llm": {
+    "name": "Qwen2.5-Coder-7B-Instruct",
+    "repo": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/tree/main",
+    "file": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+    "download_dir": "models_cache",
+    "runtime_dir": "models_cache"
+  },
+  "embeddings": {
+    "repo": "https://huggingface.co/Xenova/multilingual-e5-base",
+    "runtime_dir": "models_cache/e5-base",
+    "file": "onnx/model_quantized.onnx"
+  },
+  "reranker": {
+    "repo": "https://huggingface.co/onnx-community/bge-reranker-v2-m3-ONNX",
+    "runtime_dir": "models_cache/reranker",
+    "file": "onnx/model_quantized.onnx"
+  },
+  "whisper": {
+    "repo": "https://huggingface.co/openai/whisper-base",
+    "runtime_dir": "models_cache/whisper-base"
+  },
+  "piper": {
+    "repo": "https://huggingface.co/rhasspy/piper-voices",
+    "runtime_dir": "models_cache/piper-ru",
+    "voice_file": "ru_RU-irina-medium.onnx"
+  }
+}

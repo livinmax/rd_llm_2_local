@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n="appTitle">jobless</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="window">
+    <div class="stage">
+    <div class="rail" id="project-rail">
+      <aside id="sidebar" class="sidebar">
+        <div class="side-title" data-i18n="projects">Проекты</div>
+        <div class="side-tools">
+          <button class="icon" id="add-project" data-i18n-title="addProject" title="Добавить проект"></button>
+          <button class="icon" id="delete-project" data-i18n-title="deleteProject" title="Удалить проект"></button>
+          <button class="icon" id="rename-project" data-i18n-title="renameProject" title="Переименовать проект"></button>
+          <button class="icon" id="sync-project" data-i18n-title="sync" title="Синхронизация"></button>
+          <button class="icon" id="open-settings" data-i18n-title="settings" title="Настройки"></button>
+          <button class="icon" id="add-chat" data-i18n-title="newChat" title="Новый чат"></button>
+          <button class="icon letter" id="open-report" data-i18n-title="report" title="Отчёт">R</button>
+        </div>
+        <div id="project-list" class="project-list"></div>
+      </aside>
+    </div>
+    <section class="chat">
+      <header class="toolbar">
+        <div class="titles">
+          <strong id="project-name">Нет проекта</strong>
+          <span class="title-sep">/</span>
+          <span id="chat-name">Нет чата</span>
+        </div>
+        <button class="icon" id="search-chats" type="button" data-i18n-title="searchChats" title="Поиск по чатам"></button>
+        <div class="save-wrap">
+          <button class="icon" id="save-chat" data-i18n-title="saveChat" title="Сохранить чат"></button>
+          <div id="save-menu" class="menu" hidden>
+            <button data-fmt="pdf">PDF</button>
+            <button data-fmt="txt">TXT</button>
+            <button data-fmt="docx">Word</button>
+          </div>
+        </div>
+        <button class="icon" id="rename-chat" data-i18n-title="renameChat" title="Переименовать чат"></button>
+        <button class="icon" id="delete-chat" data-i18n-title="deleteChat" title="Удалить чат"></button>
+        <button class="icon" id="minimize" data-i18n-title="minimize" title="Свернуть чат"></button>
+        <button class="icon" id="close-chat" data-i18n-title="closeChat" title="Закрыть чат"></button>
+      </header>
+      <div id="banner" class="banner" hidden></div>
+      <div id="messages" class="messages"></div>
+      <form id="composer" class="composer">
+        <input id="file" type="file" hidden />
+        <textarea id="input" rows="4" data-i18n-placeholder="message" placeholder="Сообщение"></textarea>
+        <div class="composer-actions">
+          <button class="icon" id="attach" type="button" data-i18n-title="attach" title="Добавить документ"></button>
+          <button class="icon" id="mic" type="button" data-i18n-title="mic" title="Голосовой ввод"></button>
+          <button class="icon send" id="send" type="submit" data-i18n-title="send" title="Отправить"></button>
+        </div>
+      </form>
+    </section>
+    <div class="rail rail-right" id="agent-rail">
+      <aside class="sidebar sidebar-right">
+        <div class="side-title" data-i18n="agentsCatalog">Агенты</div>
+        <div class="side-tools">
+          <button class="icon" id="add-agent" type="button" data-i18n-title="newAgent" title="Новый агент"></button>
+          <button class="icon" id="edit-agent" type="button" data-i18n-title="editAgent" title="Изменить агента"></button>
+          <button class="icon" id="delete-agent" type="button" data-i18n-title="deleteAgent" title="Удалить агента"></button>
+        </div>
+        <div id="agent-side-list" class="project-list"></div>
+      </aside>
+    </div>
+    </div>
+    <footer id="status" class="status" role="status"></footer>
+  </div>
+
+  <div id="settings" class="modal" hidden>
+    <form class="sheet" id="settings-form">
+      <header>
+        <strong data-i18n="settings">Настройки</strong>
+        <span id="settings-scope" class="scope"></span>
+        <label class="lang" data-i18n-title="languageHint" title="Только кнопки и системные названия. Ответ пишется на языке сообщения.">
+          <span data-i18n="language">Язык интерфейса</span>
+          <select name="language" id="language">
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <button class="icon" id="save-settings" type="submit" data-i18n-title="save" title="Сохранить"></button>
+        <button class="icon" id="close-settings" type="button" data-i18n-title="close" title="Закрыть"></button>
+      </header>
+      <nav class="tabs">
+        <button type="button" data-tab="llm" class="active" data-i18n="tabLlm">LLM</button>
+        <button type="button" data-tab="agents" data-i18n="tabAgents">Агенты</button>
+        <button type="button" data-tab="ocr" data-i18n="tabOcr">OCR</button>
+        <button type="button" data-tab="voice" data-i18n="tabVoice">Голос</button>
+        <button type="button" data-tab="schema" data-i18n="tabSchema">Схема</button>
+      </nav>
+      <div class="panels">
+      <section data-panel="llm">
+        <label class="slider">
+          <span class="slider-label"><span data-i18n="temperature">Температура</span> <output id="temperature-out">0.60</output></span>
+          <input name="temperature" type="range" min="0" max="1.5" step="0.05" value="0.6" />
+        </label>
+        <label class="slider">
+          <span class="slider-label"><span data-i18n="topP">Top-p</span> <output id="top_p-out">0.90</output></span>
+          <input name="top_p" type="range" min="0.05" max="1" step="0.05" value="0.9" />
+        </label>
+        <label class="slider">
+          <span class="slider-label"><span data-i18n="topK">Top-k</span> <output id="top_k-out">20</output></span>
+          <input name="top_k" type="range" min="1" max="100" step="1" value="20" />
+        </label>
+        <label><span data-i18n="context">Контекстное окно</span> <input name="context" type="number" min="512" max="8192" step="128" /></label>
+      </section>
+      <section data-panel="agents" hidden>
+        <div id="agent-list"></div>
+      </section>
+      <section data-panel="ocr" hidden>
+        <div id="ocr-list"></div>
+      </section>
+      <section data-panel="voice" hidden>
+        <label class="check"><input name="voice_enabled" type="checkbox" /> <span data-i18n="voiceCheck">Кнопка записи в чате</span></label>
+        <p id="voice-status"></p>
+      </section>
+      <section data-panel="schema" hidden>
+        <div class="graph-wrap">
+          <div class="graph-bar">
+            <button type="button" id="zoom-out" data-i18n-title="zoomOut" title="Уменьшить">−</button>
+            <button type="button" id="zoom-in" data-i18n-title="zoomIn" title="Увеличить">+</button>
+            <span id="zoom-label">100%</span>
+          </div>
+          <div id="graph" class="graph"></div>
+        </div>
+      </section>
+      </div>
+    </form>
+  </div>
+  <div id="agents" class="modal" hidden>
+    <form class="sheet agent-sheet" id="agent-form">
+      <header>
+        <strong id="agent-form-title" data-i18n="newAgent">Новый агент</strong>
+        <span class="spacer"></span>
+        <button class="icon" id="close-agents" type="button" data-i18n-title="close" title="Закрыть"></button>
+      </header>
+      <label><span data-i18n="agentName">Имя</span> <input name="name" /></label>
+      <label><span data-i18n="agentRole">Роль</span> <input name="role" /></label>
+      <label>
+        <span data-i18n="agentFile">Файл</span>
+        <span class="file-row">
+          <input name="file_path" />
+          <button type="button" id="pick-agent-file" data-i18n="pickFile">Выбрать</button>
+        </span>
+      </label>
+        <p class="hint" data-i18n="agentFileHint">Путь к md-файлу на этом компьютере. Ссылка, вход, инструкция и формат ответа читаются из текста файла.</p>
+      <footer>
+        <button type="button" id="agent-form-cancel" data-i18n="cancel">Отмена</button>
+        <button type="submit" data-i18n="save">Сохранить</button>
+      </footer>
+    </form>
+  </div>
+  <div id="search" class="search-modal" hidden>
+    <form class="sheet search-sheet" id="search-form">
+      <header>
+        <strong data-i18n="searchChats">Поиск по чатам</strong>
+        <span class="spacer"></span>
+        <button class="icon" id="close-search" type="button" data-i18n-title="close" title="Закрыть"></button>
+      </header>
+      <input id="search-input" type="text" data-i18n-placeholder="searchPlaceholder" placeholder="Слово или фраза" autocomplete="off" />
+      <div class="search-head" hidden>
+        <span data-i18n="searchProject">Проект</span>
+        <span data-i18n="searchChat">Чат</span>
+        <span data-i18n="searchText">Текст</span>
+      </div>
+      <div id="search-results" class="search-results"></div>
+    </form>
+  </div>
+  <div id="report" class="modal" hidden>
+    <div class="sheet report-sheet">
+      <header>
+        <strong id="report-title">Отчёт</strong>
+        <button class="icon" id="report-graph" type="button" data-i18n-title="reportGraph" title="Граф запроса"></button>
+        <button class="icon" id="close-report" type="button" data-i18n-title="close" title="Закрыть"></button>
+      </header>
+      <div id="report-stats" class="report-stats"></div>
+      <div id="report-flow" class="report-flow" hidden>
+        <div id="report-runs" class="report-runs"></div>
+        <div id="report-graph-view" class="graph"></div>
+        <ul id="report-files" class="report-files"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="ask" class="modal ask-modal" hidden>
+    <form class="sheet ask-sheet" id="ask-form">
+      <header>
+        <strong id="ask-title">jobless</strong>
+      </header>
+      <p id="ask-text"></p>
+      <input id="ask-input" type="text" />
+      <footer class="ask-actions">
+        <button type="button" id="ask-cancel" data-i18n="cancel">Отмена</button>
+        <button type="submit" id="ask-ok" data-i18n="ok">ОК</button>
+      </footer>
+    </form>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
