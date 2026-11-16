@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
@@ -83,22 +85,69 @@ def _prepare_runtime(root: Path, python: Path) -> dict[str, str]:
     return env
 
 
+def _pythonw(python: Path) -> Path:
+    windows = python.with_name("pythonw.exe")
+    return windows if windows.is_file() else python
+
+
+def _launch(python: Path, root: Path, env: dict[str, str], log_path: Path) -> subprocess.Popen:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log = log_path.open("w", encoding="utf-8")
+    flags = 0
+    if sys.platform == "win32":
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | subprocess.CREATE_BREAKAWAY_FROM_JOB
+    try:
+        try:
+            return subprocess.Popen(
+                [str(python), "-m", "app.main"],
+                cwd=root,
+                env=env,
+                creationflags=flags,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+            )
+        except OSError:
+            if sys.platform != "win32":
+                raise
+            return subprocess.Popen(
+                [str(python), "-m", "app.main"],
+                cwd=root,
+                env=env,
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+            )
+    finally:
+        log.close()
+
+
+def _up(port: str) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/runtime", timeout=1) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
 def main() -> None:
     root, python, portable = _find()
     os.chdir(root)
     env = _prepare_runtime(root, python) if portable else os.environ.copy()
-    flags = 0
-    if sys.platform == "win32":
-        flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
-    subprocess.Popen(
-        [str(python), "-m", "app.main"],
-        cwd=root,
-        env=env,
-        creationflags=flags,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    port = env.get("LLM_HOME_PORT", "8765")
+    if _up(port):
+        _fail("jobless уже запущен. Откройте окно через значок у часов.")
+    log_path = root / "data" / "launch.log"
+    process = _launch(_pythonw(python), root, env, log_path)
+    for _ in range(40):
+        if process.poll() is not None:
+            text = log_path.read_text(encoding="utf-8", errors="replace").strip() if log_path.is_file() else ""
+            _fail(text or "jobless закрылся сразу после запуска.")
+        if _up(port):
+            return
+        time.sleep(0.25)
+    _fail("Сервер jobless не поднялся. Подробности в data\\launch.log.")
 
 
 if __name__ == "__main__":
