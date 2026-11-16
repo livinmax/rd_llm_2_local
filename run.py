@@ -1,6 +1,8 @@
-"""Start jobless from the portable runtime. llm-home.exe is left as it is.
+"""Start jobless. llm-home.exe is left as it is.
 
-Nothing is downloaded. Libraries already live in runtime\\python.
+Uses the portable runtime when it is in the project folder.
+If that folder was not copied, an already created .venv is used.
+Nothing is downloaded.
 """
 
 from __future__ import annotations
@@ -10,14 +12,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-RUNTIME_DIR = ROOT / "runtime" / "python"
-RUNTIME_PYTHON = RUNTIME_DIR / "python.exe"
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
 _MISSING = (
-    "В папке нет переносного Python (runtime\\python).\n"
-    "Копируйте всю папку проекта, не один скрипт. "
-    "На новом компьютере ничего ставить и скачивать не нужно."
+    "Рядом со скриптом нет runtime\\python\\python.exe и нет готового .venv.\n"
+    "Папка runtime в git не входит. Скопируйте её вместе с проектом.\n"
+    "Пакеты заново не скачиваются."
 )
 
 
@@ -30,39 +29,71 @@ def _fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def _write_pth() -> None:
-    files = list(RUNTIME_DIR.glob("python*._pth"))
+def _dirs() -> list[Path]:
+    seeds = [Path(__file__).resolve().parent, Path.cwd()]
+    if sys.argv and sys.argv[0]:
+        seeds.append(Path(sys.argv[0]).resolve().parent)
+    found: list[Path] = []
+    for seed in seeds:
+        for directory in [seed, *list(seed.parents)[:4]]:
+            if directory not in found:
+                found.append(directory)
+    return found
+
+
+def _find() -> tuple[Path, Path, bool]:
+    """Return project root, python executable, and whether it is the portable runtime."""
+    for directory in _dirs():
+        portable = directory / "runtime" / "python" / "python.exe"
+        if portable.is_file() and (directory / "app" / "main.py").is_file():
+            return directory, portable, True
+    for directory in _dirs():
+        venv = directory / ".venv" / "Scripts" / "python.exe"
+        if venv.is_file() and (directory / "app" / "main.py").is_file():
+            return directory, venv, False
+    current = Path(sys.executable).resolve()
+    for directory in _dirs():
+        if not (directory / "app" / "main.py").is_file():
+            continue
+        try:
+            current.relative_to(directory)
+        except ValueError:
+            continue
+        return directory, current, "runtime" in current.parts
+    _fail(_MISSING)
+
+
+def _prepare_runtime(root: Path, python: Path) -> dict[str, str]:
+    python_dir = python.parent
+    files = list(python_dir.glob("python*._pth"))
     if not files:
         _fail("В переносном Python нет файла ._pth.")
     files[0].write_text(_PTH, encoding="ascii")
-
-
-def _env() -> dict[str, str]:
     env = os.environ.copy()
-    env["PATH"] = str(RUNTIME_DIR) + os.pathsep + env.get("PATH", "")
+    env["PATH"] = str(python_dir) + os.pathsep + env.get("PATH", "")
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
-    tcl = RUNTIME_DIR / "tcl" / "tcl8.6"
-    tk = RUNTIME_DIR / "tcl" / "tk8.6"
+    tcl = python_dir / "tcl" / "tcl8.6"
+    tk = python_dir / "tcl" / "tk8.6"
     if tcl.is_dir():
         env["TCL_LIBRARY"] = str(tcl)
     if tk.is_dir():
         env["TK_LIBRARY"] = str(tk)
+    env["PYTHONNOUSERSITE"] = "1"
     return env
 
 
 def main() -> None:
-    os.chdir(ROOT)
-    if not RUNTIME_PYTHON.is_file():
-        _fail(_MISSING)
-    _write_pth()
+    root, python, portable = _find()
+    os.chdir(root)
+    env = _prepare_runtime(root, python) if portable else os.environ.copy()
     flags = 0
     if sys.platform == "win32":
         flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
     subprocess.Popen(
-        [str(RUNTIME_PYTHON), "-m", "app.main"],
-        cwd=ROOT,
-        env=_env(),
+        [str(python), "-m", "app.main"],
+        cwd=root,
+        env=env,
         creationflags=flags,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
