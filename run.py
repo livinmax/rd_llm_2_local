@@ -21,10 +21,9 @@ from pathlib import Path
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
 _PROBE = "import uvicorn, fastapi, aiosqlite, PIL"
 _MISSING = (
-    "Ни один Python не видит пакеты приложения, включая uvicorn.\n"
-    "Пакет в системном Python редактора сюда не подходит: нужен runtime\\python\n"
-    "из полной копии проекта или .venv, куда уже поставлены зависимости.\n"
-    "Папка runtime в git не входит. Пакеты заново не скачиваются."
+    "No Python interpreter can import the app packages, including uvicorn.\n"
+    "Use runtime\\python from a full copy of the project, or a .venv with the dependencies installed.\n"
+    "The runtime folder is not in git. Packages are not downloaded on start."
 )
 
 
@@ -61,7 +60,7 @@ def _root() -> Path:
     for directory in _dirs():
         if (directory / "app" / "main.py").is_file():
             return directory
-    _fail("Не найден каталог проекта с app\\main.py.")
+    _fail("Project folder with app\\main.py was not found.")
     raise AssertionError
 
 
@@ -69,7 +68,7 @@ def _prepare_runtime(python: Path) -> dict[str, str]:
     python_dir = python.parent
     files = list(python_dir.glob("python*._pth"))
     if not files:
-        _fail("В переносном Python нет файла ._pth.")
+        _fail("The portable Python has no ._pth file.")
     files[0].write_text(_PTH, encoding="ascii")
     env = os.environ.copy()
     env["PATH"] = str(python_dir) + os.pathsep + env.get("PATH", "")
@@ -91,7 +90,7 @@ def _plain_env() -> dict[str, str]:
     return env
 
 
-def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
+def _probe(python: Path, root: Path, env: dict[str, str]) -> str:
     probe = subprocess.run(
         [str(python), "-c", _PROBE],
         cwd=root,
@@ -99,7 +98,10 @@ def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
         capture_output=True,
         text=True,
     )
-    return probe.returncode == 0
+    if probe.returncode == 0:
+        return ""
+    text = (probe.stderr or probe.stdout or "").strip()
+    return text.splitlines()[-1] if text else f"exit code {probe.returncode}"
 
 
 def _candidates(root: Path) -> list[tuple[Path, bool]]:
@@ -120,15 +122,19 @@ def _find() -> tuple[Path, Path, bool, dict[str, str]]:
     """Return project root, python executable, portable flag, and environment."""
     root = _root()
     checked: list[str] = []
+    portable = root / "runtime" / "python" / "python.exe"
+    if (root / "runtime").is_dir() and not portable.is_file():
+        checked.append(f"{portable}: file is missing")
     for python, portable in _candidates(root):
         env = _prepare_runtime(python) if portable else _plain_env()
-        checked.append(str(python))
-        if _can_run(python, root, env):
+        reason = _probe(python, root, env)
+        if not reason:
             return root, python, portable, env
+        checked.append(f"{python}: {reason}")
     editor = Path(sys.executable)
-    detail = "Проверены:\n" + "\n".join(checked)
+    detail = "Checked:\n" + "\n".join(checked)
     if editor.is_file():
-        detail += f"\nРедактор запустил: {editor}"
+        detail += f"\nEditor started: {editor}"
     _fail(_MISSING + "\n" + detail)
     raise AssertionError
 
@@ -194,7 +200,7 @@ def main() -> None:
     os.chdir(root)
     port = env.get("LLM_HOME_PORT", "8765")
     if _up(port):
-        _fail("jobless уже запущен. Откройте окно через значок у часов.")
+        _fail("jobless is already running. Open the window from the tray icon.")
     if _from_editor():
         _run_editor(python, root, env)
         return
@@ -203,11 +209,11 @@ def main() -> None:
     for _ in range(40):
         if process.poll() is not None:
             text = log_path.read_text(encoding="utf-8", errors="replace").strip() if log_path.is_file() else ""
-            _fail(text or "jobless закрылся сразу после запуска.")
+            _fail(text or "jobless closed immediately after start.")
         if _up(port):
             return
         time.sleep(0.25)
-    _fail("Сервер jobless не поднялся. Подробности в data\\launch.log.")
+    _fail("The jobless server did not start. See data\\launch.log.")
 
 
 if __name__ == "__main__":

@@ -16,10 +16,10 @@ from pathlib import Path
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
 _PROBE = "import uvicorn, fastapi, aiosqlite, PIL"
 _MISSING = (
-    "Ни один Python не видит пакеты приложения, включая uvicorn.\n"
-    "Системный Python редактора подходит только если в нём уже стоят зависимости.\n"
-    "Иначе нужна папка runtime\\python из полной копии проекта.\n"
-    "Пакеты заново не скачиваются."
+    "No Python interpreter can import the app packages, including uvicorn.\n"
+    "The editor Python works only when the dependencies are already installed.\n"
+    "Otherwise use runtime\\python from a full copy of the project.\n"
+    "Packages are not downloaded on start."
 )
 
 
@@ -28,7 +28,7 @@ def _root() -> Path:
     for directory in (here, here.parent, Path.cwd(), *here.parents):
         if (directory / "app" / "main.py").is_file():
             return directory
-    print("Не найден каталог проекта с app\\main.py.", file=sys.stderr)
+    print("Project folder with app\\main.py was not found.", file=sys.stderr)
     raise SystemExit(1)
 
 
@@ -74,7 +74,7 @@ def _up() -> bool:
         return False
 
 
-def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
+def _probe(python: Path, root: Path, env: dict[str, str]) -> str:
     probe = subprocess.run(
         [str(python), "-c", _PROBE],
         cwd=root,
@@ -82,31 +82,40 @@ def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
         capture_output=True,
         text=True,
     )
-    return probe.returncode == 0
+    if probe.returncode == 0:
+        return ""
+    text = (probe.stderr or probe.stdout or "").strip()
+    return text.splitlines()[-1] if text else f"exit code {probe.returncode}"
 
 
 def _choose(root: Path) -> tuple[Path, dict[str, str]]:
     checked: list[str] = []
     portable = root / "runtime" / "python" / "python.exe"
+    if (root / "runtime").is_dir() and not portable.is_file():
+        checked.append(f"{portable}: file is missing")
     if portable.is_file():
         _write_pth(portable)
         env = _runtime_env(portable)
-        checked.append(str(portable))
-        if _can_run(portable, root, env):
+        reason = _probe(portable, root, env)
+        if not reason:
             return portable, env
+        checked.append(f"{portable}: {reason}")
     venv = root / ".venv" / "Scripts" / "python.exe"
     if venv.is_file():
         env = _plain_env()
-        checked.append(str(venv))
-        if _can_run(venv, root, env):
+        reason = _probe(venv, root, env)
+        if not reason:
             return venv, env
+        checked.append(f"{venv}: {reason}")
     current = Path(sys.executable)
     env = _plain_env()
-    checked.append(str(current))
-    if current.is_file() and _can_run(current, root, env):
-        return current, env
+    if current.is_file():
+        reason = _probe(current, root, env)
+        if not reason:
+            return current, env
+        checked.append(f"{current}: {reason}")
     print(_MISSING, file=sys.stderr)
-    print("Проверены:", file=sys.stderr)
+    print("Checked:", file=sys.stderr)
     for item in checked:
         print(item, file=sys.stderr)
     raise SystemExit(1)
@@ -116,7 +125,7 @@ def main() -> None:
     root = _root()
     os.chdir(root)
     if _up():
-        print("jobless уже запущен. Откройте окно через значок у часов.", file=sys.stderr)
+        print("jobless is already running. Open the window from the tray icon.", file=sys.stderr)
         raise SystemExit(1)
     python, env = _choose(root)
     print(f"jobless: {python}", flush=True)
