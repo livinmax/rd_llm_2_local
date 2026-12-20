@@ -7,3 +7,5 @@ models_cache/**
 !models_cache/manifest.json
 !models_cache/weights.path
 !models_cache/.gitkeep
+runtime/
+llm-home.exe
