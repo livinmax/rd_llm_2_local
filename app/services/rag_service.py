@@ -19,6 +19,7 @@ from app.config import (
     RAG_RERANK,
 )
 from app.db.database import faiss_path, project_db
+from app.services.facts import case_bonus, focus_bonus, looks_like_header
 
 _TOKEN = re.compile(r"[A-Za-zА-Яа-я0-9_]{2,}")
 _CODE_EXT = {".py", ".java", ".js", ".ts", ".abap", ".cds", ".sql"}
@@ -31,6 +32,8 @@ _CODE_BOUNDARY = re.compile(
     re.I,
 )
 _MD_HEADING = re.compile(r"^#{1,6}\s+\S")
+_DRAWING_XML = re.compile(r"(?i)<(?:[\w.]+:)?(?:drawing|blip|pic|wsp|graphicData)\b")
+_HEADER_PATH = re.compile(r"(?i)(?:^|[\\/])(header|profile|шапка|профиль)(?:[\\/]|$)")
 _lock = threading.Lock()
 _embed_session = None
 _embed_tokenizer = None
@@ -168,6 +171,32 @@ def _window(text: str, size: int, overlap: int) -> list[str]:
     return [piece for piece in pieces if piece]
 
 
+def _is_drawing_chunk(text: str) -> bool:
+    if not text or text.count("<") < 4:
+        return False
+    return _DRAWING_XML.search(text) is not None
+
+
+def _table_rows(block: str) -> list[str]:
+    """One chunk per document row. The header stays on the row so the cells keep their names."""
+    lines = [line.strip() for line in block.splitlines() if line.strip()]
+    if len(lines) < 2:
+        return [block.strip()] if block.strip() else []
+    title = ""
+    body = lines
+    if body and body[0].startswith("#"):
+        title = body[0]
+        body = body[1:]
+    piped = [line for line in body if line.count("|") >= 1]
+    if len(piped) < 2 or len(piped) < max(len(body), 1) * 0.5:
+        return [block.strip()]
+    header = piped[0]
+    rows = []
+    for row in piped[1:]:
+        rows.append("\n".join(part for part in (title, header, row) if part))
+    return rows
+
+
 def chunk_text(text: str, suffix: str = "") -> list[str]:
     clean = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     if not clean:
@@ -176,7 +205,14 @@ def chunk_text(text: str, suffix: str = "") -> list[str]:
     buffer = ""
     for block in _blocks(clean, suffix.lower()):
         piece = block.strip()
-        if not piece:
+        if not piece or _is_drawing_chunk(piece):
+            continue
+        rows = _table_rows(piece)
+        if len(rows) > 1:
+            if buffer:
+                chunks.append(buffer)
+                buffer = ""
+            chunks.extend(row for row in rows if not _is_drawing_chunk(row))
             continue
         if len(piece) > CHUNK_MAX:
             if buffer:
@@ -198,21 +234,13 @@ def chunk_text(text: str, suffix: str = "") -> list[str]:
     return chunks
 
 
-def _lexical(query: str, rows: list, limit: int) -> list[tuple[int, str]]:
-    needles = set(_TOKEN.findall(query.lower()))
-    if not needles:
-        return []
-    scored = []
-    for row in rows:
-        words = set(_TOKEN.findall(row["text"].lower()))
-        overlap = len(needles & words)
-        if overlap:
-            scored.append((overlap / len(needles), int(row["id"]), row["text"]))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    return [(item[1], item[2]) for item in scored[:limit]]
+def _fts_match(query: str) -> str:
+    tokens = sorted(set(_TOKEN.findall(query.lower())), key=len, reverse=True)[:12]
+    parts = [f'"{token.replace(chr(34), "")}"' for token in tokens if token]
+    return " OR ".join(parts)
 
 
-def _vector(query: str, rows: list, index_file: Path, limit: int) -> list[tuple[int, str]]:
+def _vector_ids(query: str, index_file: Path, limit: int) -> list[int]:
     if not embeddings_ready() or not index_file.is_file():
         return []
     import faiss
@@ -226,77 +254,181 @@ def _vector(query: str, rows: list, index_file: Path, limit: int) -> list[tuple[
     if stamp.is_file() and folder is not None and stamp.read_text(encoding="utf-8").strip() != folder.name:
         return []
     scores, ids = index.search(vector, min(limit, index.ntotal))
-    by_id = {int(row["id"]): row["text"] for row in rows}
     found = []
     for chunk_id, score in zip(ids[0], scores[0]):
         if int(chunk_id) == -1 or float(score) <= 0:
             continue
-        text = by_id.get(int(chunk_id))
-        if text:
-            found.append((int(chunk_id), text))
+        found.append(int(chunk_id))
     return found
 
 
-def _fuse(lists: list[list[tuple[int, str]]]) -> list[tuple[int, str]]:
-    scores: dict[int, float] = {}
-    texts: dict[int, str] = {}
-    for ranked in lists:
-        for rank, (chunk_id, text) in enumerate(ranked):
-            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (60 + rank)
-            texts[chunk_id] = text
-    ordered = sorted(scores, key=lambda chunk_id: scores[chunk_id], reverse=True)
-    return [(chunk_id, texts[chunk_id]) for chunk_id in ordered[:RAG_RERANK]]
+def _is_drawing_path(path: str) -> bool:
+    low = path.replace("\\", "/").lower()
+    name = low.rsplit("/", 1)[-1]
+    return "/drawings/" in low or "drawing" in name and name.endswith(".xml")
 
 
-def _rerank(query: str, hits: list[tuple[int, str]]) -> list[tuple[int, str]]:
-    if not hits:
-        return []
-    if not reranker_ready():
-        return hits[:RAG_CHUNKS]
+def _is_screenshot(path: str) -> bool:
+    return Path(path).suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
+
+
+def _near_duplicate(left: str, right: str) -> bool:
+    a = set(_TOKEN.findall(left.lower()))
+    b = set(_TOKEN.findall(right.lower()))
+    if len(a) < 4 or len(b) < 4:
+        return False
+    return len(a & b) / len(a | b) >= 0.72
+
+
+def _named_in_question(path: str, query: str) -> bool:
+    sample = query.lower()
+    name = Path(path).name.lower()
+    stem = Path(path).stem.lower()
+    return bool(name and name in sample) or bool(len(stem) >= 4 and stem in sample)
+
+
+def _rerank_scores(query: str, rows: list[dict]) -> dict[int, float]:
+    if not rows or not reranker_ready():
+        return {int(row["id"]): 0.0 for row in rows}
     session, tokenizer = _reranker()
-    flats: list[np.ndarray] = []
-    for start in range(0, len(hits), 8):
-        batch = hits[start : start + 8]
-        encoded = [tokenizer.encode(query, text) for _chunk_id, text in batch]
+    scores: dict[int, float] = {}
+    for start in range(0, len(rows), 8):
+        batch = rows[start : start + 8]
+        encoded = [tokenizer.encode(query, row["text"]) for row in batch]
         input_ids = np.asarray([item.ids for item in encoded], dtype=np.int64)
         attention = np.asarray([item.attention_mask for item in encoded], dtype=np.int64)
         type_ids = None
         if encoded and encoded[0].type_ids:
             type_ids = np.asarray([item.type_ids for item in encoded], dtype=np.int64)
         logits = session.run(None, _feeds(session, input_ids, attention, type_ids))[0]
-        flats.append(np.asarray(logits, dtype=np.float32).reshape(len(batch), -1)[:, 0])
-    flat = np.concatenate(flats)
-    order = np.argsort(-flat)[:RAG_CHUNKS]
-    return [hits[int(index)] for index in order]
+        flat = np.asarray(logits, dtype=np.float32).reshape(len(batch), -1)[:, 0]
+        for row, score in zip(batch, flat):
+            scores[int(row["id"])] = float(score)
+    return scores
 
 
-def _rank(query: str, rows: list, index_file: Path) -> list[tuple[int, str]]:
-    lexical = _lexical(query, rows, RAG_CANDIDATES)
-    vector = _vector(query, rows, index_file, RAG_CANDIDATES)
-    hits = _fuse([item for item in (vector, lexical) if item])
-    if not hits:
+def _select(
+    query: str,
+    rows: list[dict],
+    recent_paths: list[str],
+    limit: int,
+    vector_ids: list[int],
+    lexical_ids: list[int],
+) -> list[dict]:
+    if not rows:
         return []
-    return _rerank(query, hits)
+    rank_score: dict[int, float] = {}
+    for rank, chunk_id in enumerate(vector_ids):
+        rank_score[chunk_id] = rank_score.get(chunk_id, 0.0) + 1.0 / (60 + rank)
+    for rank, chunk_id in enumerate(lexical_ids):
+        rank_score[chunk_id] = rank_score.get(chunk_id, 0.0) + 1.0 / (60 + rank)
+    model_scores = _rerank_scores(query, rows[:RAG_RERANK])
+    repeats: dict[str, int] = {}
+    for path in recent_paths:
+        if path:
+            repeats[path] = repeats.get(path, 0) + 1
+    scored = []
+    for row in rows:
+        path = str(row.get("path") or "")
+        text = str(row.get("text") or "")
+        if _is_drawing_chunk(text) or _is_drawing_path(path):
+            continue
+        chunk_id = int(row["id"])
+        score = model_scores.get(chunk_id, 0.0) + rank_score.get(chunk_id, 0.0)
+        score += case_bonus(text)
+        score += focus_bonus(query, text)
+        if looks_like_header(text) or _HEADER_PATH.search(path):
+            score -= 1.2
+        if repeats.get(path, 0) >= 2 and not _named_in_question(path, query):
+            score -= 2.5
+        if _named_in_question(path, query):
+            score += 2.0
+        scored.append({**row, "score": score})
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    picked: list[dict] = []
+    shots: list[str] = []
+    for item in scored:
+        text = str(item.get("text") or "")
+        path = str(item.get("path") or "")
+        if _is_screenshot(path):
+            if any(_near_duplicate(text, previous) for previous in shots):
+                continue
+            shots.append(text)
+        picked.append(item)
+        if len(picked) >= limit:
+            break
+    return picked
 
 
-async def search(project_id: str, query: str) -> list[dict]:
-    """Ranked excerpts plus the project file each chunk came from."""
-    async with project_db(project_id) as db:
+async def _lexical_ids(db, query: str, limit: int) -> list[int]:
+    match = _fts_match(query)
+    if not match:
+        return []
+    try:
         rows = await (
             await db.execute(
-                """SELECT c.id, c.text, COALESCE(f.path, '') AS path
-                   FROM chunks c
-                   LEFT JOIN files f ON f.id = c.file_id"""
+                """SELECT chunk_id AS id FROM chunks_fts
+                   WHERE chunks_fts MATCH ?
+                   ORDER BY bm25(chunks_fts)
+                   LIMIT ?""",
+                (match, limit),
             )
         ).fetchall()
-    if not rows or not query.strip():
+    except Exception:
         return []
-    packed = [{"id": int(row["id"]), "text": row["text"]} for row in rows]
-    ranked = await asyncio.to_thread(_rank, query, packed, faiss_path(project_id))
-    paths = {int(row["id"]): row["path"] for row in rows}
+    return [int(row["id"]) for row in rows]
+
+
+async def search(
+    project_id: str,
+    query: str,
+    limit: int | None = None,
+    recent_paths: list[str] | None = None,
+) -> list[dict]:
+    """Ranked excerpts. SQLite picks candidates; Python does not read the whole case."""
+    text = query.strip()
+    if not text:
+        return []
+    keep = limit if limit and limit > 0 else RAG_CHUNKS
+    index_file = faiss_path(project_id)
+    vector_task = asyncio.create_task(asyncio.to_thread(_vector_ids, text, index_file, RAG_CANDIDATES))
+    async with project_db(project_id) as db:
+        lexical_ids = await _lexical_ids(db, text, RAG_CANDIDATES)
+        vector_ids = await vector_task
+        ids = list(dict.fromkeys([*vector_ids, *lexical_ids]))
+        if not ids:
+            return []
+        placeholders = ",".join("?" for _ in ids)
+        rows = await (
+            await db.execute(
+                f"""SELECT c.id, c.text, COALESCE(f.path, '') AS path
+                    FROM chunks c
+                    LEFT JOIN files f ON f.id = c.file_id
+                    WHERE c.id IN ({placeholders})""",
+                ids,
+            )
+        ).fetchall()
+    by_id = {int(row["id"]): {"id": int(row["id"]), "text": row["text"], "path": row["path"]} for row in rows}
+    ordered_rows = []
+    seen: set[int] = set()
+    for chunk_id in [*vector_ids, *lexical_ids]:
+        row = by_id.get(chunk_id)
+        if row is None or chunk_id in seen:
+            continue
+        seen.add(chunk_id)
+        ordered_rows.append(row)
+    chosen = await asyncio.to_thread(
+        _select,
+        text,
+        ordered_rows[:RAG_RERANK],
+        list(recent_paths or []),
+        keep,
+        [chunk_id for chunk_id in vector_ids if chunk_id in by_id],
+        [chunk_id for chunk_id in lexical_ids if chunk_id in by_id],
+    )
     return [
-        {"chunk_id": chunk_id, "text": text, "path": paths.get(chunk_id, "")}
-        for chunk_id, text in ranked
+        {"chunk_id": int(item["id"]), "text": item["text"], "path": item.get("path") or ""}
+        for item in chosen
     ]
 
 

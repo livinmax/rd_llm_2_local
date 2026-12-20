@@ -14,7 +14,6 @@ const icons = {
   mic: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm-5-3h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 7 11z"/></svg>`,
   plus: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 4h2v16h-2zM4 11h16v2H4z"/></svg>`,
   search: `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="m15 15 5 5"/></svg>`,
-  graph: `<svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M8 8.2 10.6 15.2M16 8.2 13.4 15.2M8.2 7h7.6"/></svg>`,
   send: `<svg viewBox="0 0 24 24"><path fill="#eefaf8" d="M3 11 21 3l-8 18-2-7z"/></svg>`,
 };
 
@@ -55,7 +54,16 @@ const I18N = {
     languageHint: "Только кнопки и системные названия. Ответ пишется на языке сообщения.",
     tabAgents: "Агенты",
     tabLlm: "LLM",
-    tabOcr: "OCR",
+    tabOcr: "Источники",
+    groupOcr: "Распознавание",
+    groupOffice: "Офис",
+    groupMail: "Почта",
+    groupMarkup: "Разметка",
+    groupNotepad: "Блокнот",
+    groupCode: "Код",
+    sourcesProjects: "Проекты",
+    sourcesProjectsHint: "Отмеченные проиндексированные проекты ищутся вместе с текущим.",
+    sourcesNone: "Других проиндексированных проектов нет",
     tabVoice: "Голос",
     tabSchema: "Схема",
     temperature: "Температура",
@@ -69,37 +77,15 @@ const I18N = {
     pickFile: "Выбрать",
     agentsCatalog: "Агенты",
     report: "Отчёт",
-    reportGraph: "Граф запроса",
-    reportEmpty: "Пока нет запросов. Метрики появятся после следующего ответа.",
-    reportFiles: "Файлы-источники",
-    reportNoFiles: "Файлы проекта в этот ответ не попали.",
     metricTurns: "Ходы",
-    metricPrompt: "Токены запроса",
     metricCompletion: "Токены ответа",
     metricTime: "Время",
     metricErrors: "Ошибки",
     metricTruncated: "Обрезано",
-    metricRag: "Вызовы RAG",
-    metricRagEmpty: "RAG пустой",
-    metricRagHits: "Фрагменты RAG",
-    metricAgent: "Вызовы агентов",
-    metricAgentErrors: "Ошибки агентов",
-    metricRetries: "Повторы вопроса",
+    metricEmpty: "Пустой поиск",
     metricFiles: "Файлы в ответах",
-    metricChats: "Чаты с ответами",
-    metricFilesReady: "Файлы в индексе",
-    metricFilesError: "Файлы с ошибкой",
-    stepRouter: "Маршрут",
-    stepRag: "RAG",
-    stepAgent: "Агент",
-    stepLlm: "Модель",
-    stepSkipped: "не вызывался",
-    stepEmpty: "пусто",
-    passNative: "ответ",
-    passQuestion: "вопрос → en",
-    passAnswer: "ответ en",
-    passBack: "перевод",
-    passMerge: "слияние",
+    metricPerTurn: "за ход",
+    metricPerChat: "за чат",
     statusReportFailed: "Отчёт не открылся: {name}",
     newAgent: "Новый агент",
     editAgent: "Изменить агента",
@@ -228,7 +214,16 @@ const I18N = {
     languageHint: "Buttons and system names only. The reply uses the language of the message.",
     tabAgents: "Agents",
     tabLlm: "LLM",
-    tabOcr: "OCR",
+    tabOcr: "Sources",
+    groupOcr: "OCR",
+    groupOffice: "Office",
+    groupMail: "Mail",
+    groupMarkup: "Markup",
+    groupNotepad: "Notepad",
+    groupCode: "Code",
+    sourcesProjects: "Projects",
+    sourcesProjectsHint: "Checked indexed projects are searched together with the current one.",
+    sourcesNone: "No other indexed projects",
     tabVoice: "Voice",
     tabSchema: "Schema",
     temperature: "Temperature",
@@ -242,37 +237,15 @@ const I18N = {
     pickFile: "Choose",
     agentsCatalog: "Agents",
     report: "Report",
-    reportGraph: "Request graph",
-    reportEmpty: "No requests yet. Metrics appear after the next reply.",
-    reportFiles: "Source files",
-    reportNoFiles: "No project files were used for this reply.",
     metricTurns: "Turns",
-    metricPrompt: "Prompt tokens",
     metricCompletion: "Reply tokens",
     metricTime: "Time",
     metricErrors: "Errors",
     metricTruncated: "Cut off",
-    metricRag: "RAG calls",
-    metricRagEmpty: "Empty RAG",
-    metricRagHits: "RAG chunks",
-    metricAgent: "Agent calls",
-    metricAgentErrors: "Agent errors",
-    metricRetries: "Repeated questions",
+    metricEmpty: "Empty search",
     metricFiles: "Files in replies",
-    metricChats: "Chats with replies",
-    metricFilesReady: "Indexed files",
-    metricFilesError: "Files with errors",
-    stepRouter: "Route",
-    stepRag: "RAG",
-    stepAgent: "Agent",
-    stepLlm: "Model",
-    stepSkipped: "not called",
-    stepEmpty: "empty",
-    passNative: "reply",
-    passQuestion: "question → en",
-    passAnswer: "reply en",
-    passBack: "translate",
-    passMerge: "merge",
+    metricPerTurn: "per turn",
+    metricPerChat: "per chat",
     statusReportFailed: "Report did not open: {name}",
     newAgent: "New agent",
     editAgent: "Edit agent",
@@ -383,8 +356,6 @@ const state = {
   scale: 1,
   schema: null,
   report: null,
-  reportRun: null,
-  reportGraph: false,
   userZoom: false,
   lang: localStorage.getItem("llm-home-lang") === "en" ? "en" : "ru",
   indexReady: false,
@@ -454,7 +425,6 @@ function paintIcons() {
     "save-settings": icons.save,
     "close-settings": icons.close,
     "close-report": icons.close,
-    "report-graph": icons.graph,
   };
   for (const [id, svg] of Object.entries(map)) {
     const node = document.getElementById(id);
@@ -1170,17 +1140,22 @@ function syncSlider(input) {
   out.textContent = input.name === "top_k" ? String(Math.round(number)) : number.toFixed(2);
 }
 
+const OCR_IMAGE = new Set(["jpeg", "png", "bmp", "tiff", "webp", "pdf"]);
+
 function settingsBody(form) {
+  const formats = [...document.querySelectorAll("#ocr-list input[data-format]:checked")].map(
+    (node) => node.dataset.format,
+  );
   return {
     temperature: Number(form.temperature.value),
     top_p: Number(form.top_p.value),
     top_k: Number(form.top_k.value),
     context: Number(form.context.value),
-    ocr_enabled: [...document.querySelectorAll("#ocr-list input[data-format]:checked")].some(
-      (node) => node.dataset.format !== "html",
-    ),
-    ocr_formats: [...document.querySelectorAll("#ocr-list input[data-format]:checked")]
-      .map((node) => node.dataset.format)
+    ocr_enabled: formats.some((name) => OCR_IMAGE.has(name)),
+    ocr_formats: formats.filter((name) => OCR_IMAGE.has(name)).join(","),
+    source_formats: formats.join(","),
+    rag_projects: [...document.querySelectorAll("#ocr-list input[data-project]:checked")]
+      .map((node) => node.dataset.project)
       .join(","),
     voice_enabled: form.voice_enabled.checked,
     language: form.language.value === "en" ? "en" : "ru",
@@ -1285,263 +1260,66 @@ async function adoptProjectLanguage(projectId) {
   setLanguage(lang);
 }
 
-const CHAT_METRICS = [
-  ["turns", "metricTurns"],
-  ["prompt_tokens", "metricPrompt"],
-  ["completion_tokens", "metricCompletion"],
-  ["elapsed_ms", "metricTime"],
-  ["errors", "metricErrors"],
-  ["truncated", "metricTruncated"],
-  ["rag_calls", "metricRag"],
-  ["rag_empty", "metricRagEmpty"],
-  ["rag_hits", "metricRagHits"],
-  ["agent_calls", "metricAgent"],
-  ["agent_errors", "metricAgentErrors"],
-  ["retries", "metricRetries"],
-  ["files_used", "metricFiles"],
+const REPORT_METRICS = [
+  ['turns', 'metricTurns'],
+  ['elapsed_ms', 'metricTime'],
+  ['completion_tokens', 'metricCompletion'],
+  ['files_used', 'metricFiles'],
+  ['rag_empty', 'metricEmpty'],
+  ['errors', 'metricErrors'],
+  ['truncated', 'metricTruncated'],
 ];
 
-const PROJECT_METRICS = [
-  ["chats", "metricChats"],
-  ["files_ready", "metricFilesReady"],
-  ["files_error", "metricFilesError"],
-  ...CHAT_METRICS,
-];
-
-const PASS_LABEL = {
-  native: "passNative",
-  question_en: "passQuestion",
-  answer_en: "passAnswer",
-  answer_back: "passBack",
-  merge: "passMerge",
-};
-
-function metricText(key, value) {
-  if (key === "elapsed_ms") return `${(Number(value || 0) / 1000).toFixed(1)} ${t("seconds")}`;
+function metricAbs(key, point) {
+  const value = point ? point.abs : 0;
+  if (key === 'elapsed_ms') return (Number(value || 0) / 1000).toFixed(1) + ' ' + t('seconds');
   return String(value ?? 0);
 }
 
-function passText(code) {
-  return t(PASS_LABEL[code] || code);
-}
-
-function fileName(path) {
-  const parts = String(path || "").split(/[\\/]/);
-  return parts[parts.length - 1] || path;
-}
-
-function currentRun() {
-  const runs = state.report && state.report.runs ? state.report.runs : [];
-  if (!runs.length) return null;
-  const index = state.reportRun == null ? runs.length - 1 : state.reportRun;
-  return runs[index] || runs[runs.length - 1];
+function metricAvg(key, point, scope) {
+  if (!point || point.avg == null) return '';
+  const unit = scope === 'project' ? t('metricPerChat') : t('metricPerTurn');
+  if (key === 'elapsed_ms') return (Number(point.avg) / 1000).toFixed(1) + ' ' + t('seconds') + ' ' + unit;
+  const number = Number(point.avg);
+  const text = Number.isInteger(number) ? String(number) : number.toFixed(1);
+  return text + ' ' + unit;
 }
 
 async function openReport() {
   if (!state.projectId) return;
-  const projectScope = state.listFocus === "project" || !state.chatId;
+  const projectScope = state.listFocus === 'project' || !state.chatId;
   const path = projectScope
-    ? `/api/projects/${state.projectId}/metrics`
-    : `/api/projects/${state.projectId}/chats/${state.chatId}/metrics`;
+    ? '/api/projects/' + state.projectId + '/metrics'
+    : '/api/projects/' + state.projectId + '/chats/' + state.chatId + '/metrics';
   state.report = await api(path);
-  state.reportRun = state.report.runs.length ? state.report.runs.length - 1 : null;
-  state.reportGraph = false;
   renderReport();
-  document.getElementById("report").hidden = false;
+  document.getElementById('report').hidden = false;
 }
 
 function renderReport() {
   const data = state.report;
-  const title = document.getElementById("report-title");
-  const stats = document.getElementById("report-stats");
-  const flow = document.getElementById("report-flow");
-  const graphButton = document.getElementById("report-graph");
+  const title = document.getElementById('report-title');
+  const stats = document.getElementById('report-stats');
   if (!data || !title || !stats) return;
-  title.textContent = data.title || t("report");
-  graphButton.classList.toggle("on", state.reportGraph);
-  const fields = data.scope === "project" ? PROJECT_METRICS : CHAT_METRICS;
-  stats.innerHTML = "";
-  for (const [key, label] of fields) {
-    const card = document.createElement("div");
-    card.className = "report-stat";
-    const name = document.createElement("span");
+  title.textContent = data.title || t('report');
+  stats.innerHTML = '';
+  for (const [key, label] of REPORT_METRICS) {
+    const point = data.metrics ? data.metrics[key] : null;
+    const card = document.createElement('div');
+    card.className = 'report-stat';
+    const name = document.createElement('span');
     name.textContent = t(label);
-    const value = document.createElement("strong");
-    value.textContent = metricText(key, data.metrics[key]);
+    const value = document.createElement('strong');
+    value.textContent = metricAbs(key, point);
     card.append(name, value);
+    const avg = metricAvg(key, point, data.scope);
+    if (avg) {
+      const mean = document.createElement('em');
+      mean.textContent = avg;
+      card.append(mean);
+    }
     stats.appendChild(card);
   }
-  flow.hidden = !state.reportGraph;
-  if (!state.reportGraph) return;
-  renderRuns();
-  drawRunGraph(currentRun());
-  renderRunFiles(currentRun());
-}
-
-function renderRuns() {
-  const host = document.getElementById("report-runs");
-  const runs = state.report.runs || [];
-  host.innerHTML = "";
-  if (!runs.length) {
-    const empty = document.createElement("p");
-    empty.className = "hint";
-    empty.textContent = t("reportEmpty");
-    host.appendChild(empty);
-    return;
-  }
-  runs.forEach((run, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "report-run" + (run === currentRun() ? " active" : "");
-    const meta = document.createElement("b");
-    const when = (run.at || "").replace("T", " ").slice(0, 16);
-    const scope = run.chat_name ? `${run.chat_name} · ` : "";
-    meta.textContent = `${scope}${when} · ${run.work || run.route || ""}`;
-    const question = document.createElement("span");
-    question.textContent = run.question || "";
-    button.append(meta, question);
-    button.onclick = () => {
-      state.reportRun = index;
-      renderReport();
-    };
-    host.appendChild(button);
-  });
-}
-
-function renderRunFiles(run) {
-  const list = document.getElementById("report-files");
-  list.innerHTML = "";
-  const title = document.createElement("li");
-  title.textContent = t("reportFiles");
-  list.appendChild(title);
-  const files = run && run.files ? run.files : [];
-  if (!files.length) {
-    const empty = document.createElement("li");
-    empty.textContent = t("reportNoFiles");
-    list.appendChild(empty);
-    return;
-  }
-  for (const file of files) {
-    const item = document.createElement("li");
-    item.textContent = `${file.path} · ${file.chunks}`;
-    list.appendChild(item);
-  }
-}
-
-function stepDetail(step) {
-  if (!step || step.skipped) return t("stepSkipped");
-  if (step.id === "llm") {
-    const codes = step.passes || [];
-    return codes.length ? codes.map(passText).join(", ") : step.detail || "";
-  }
-  if (step.id === "rag") {
-    if (step.empty) return t("stepEmpty");
-    return fill("chunkCount", { n: step.hits || 0 });
-  }
-  if (step.id === "agent") return step.detail || (step.ok ? "" : t("metricErrors"));
-  if (step.id === "error") return step.detail || t("metricErrors");
-  return step.detail || "";
-}
-
-function drawRunGraph(run) {
-  const host = document.getElementById("report-graph-view");
-  if (!host) return;
-  if (!run) {
-    host.innerHTML = "";
-    return;
-  }
-  const byId = Object.fromEntries((run.steps || []).map((step) => [step.id, step]));
-  const chain = byId.error
-    ? [
-        { id: "question", label: t("nodeUser") },
-        { id: "error", label: t("metricErrors") },
-        { id: "answer", label: t("nodeAnswer") },
-      ]
-    : [
-        { id: "question", label: t("nodeUser") },
-        { id: "router", label: t("stepRouter") },
-        { id: "rag", label: t("stepRag") },
-        { id: "agent", label: t("stepAgent") },
-        { id: "llm", label: t("stepLlm") },
-        { id: "answer", label: t("nodeAnswer") },
-      ];
-  const nodes = chain.map((item, index) => {
-    const step = byId[item.id];
-    const skipped = item.id !== "question" && item.id !== "answer" && (!step || step.skipped);
-    const ok = item.id === "answer" ? run.ok : item.id === "question" || skipped || !step || step.ok;
-    return {
-      ...item,
-      x: 110 + index * 175,
-      y: 78,
-      w: 148,
-      detail: item.id === "question" ? (run.work || run.route || "") : item.id === "answer" ? (run.ok ? "" : t("metricErrors")) : stepDetail(step),
-      skipped,
-      ok,
-    };
-  });
-  const files = (run.files || []).slice(0, 6);
-  files.forEach((file, index) => {
-    nodes.push({
-      id: `file-${index}`,
-      label: fileName(file.path),
-      detail: fill("chunkCount", { n: file.chunks }),
-      x: 110 + index * 175,
-      y: 230,
-      w: 160,
-      skipped: false,
-      ok: true,
-      file: true,
-    });
-  });
-  const byNode = Object.fromEntries(nodes.map((node) => [node.id, node]));
-  const edges = byId.error
-    ? [["question", "error"], ["error", "answer"]]
-    : [
-        ["question", "router"],
-        ["router", "rag"],
-        ["router", "agent"],
-        ["rag", "llm"],
-        ["agent", "llm"],
-        ["llm", "answer"],
-      ];
-  for (let index = 0; index < files.length; index += 1) edges.push(["rag", `file-${index}`]);
-  const width = 1160;
-  const height = files.length ? 300 : 160;
-  const lines = edges.map(([from, to]) => {
-    const a = byNode[from];
-    const b = byNode[to];
-    if (!a || !b) return "";
-    const muted = a.skipped || b.skipped;
-    const color = muted ? "#9bb8b6" : "#0f7c84";
-    if (Math.abs(a.y - b.y) < 8) {
-      const left = a.x < b.x ? a : b;
-      const right = a.x < b.x ? b : a;
-      return `<path d="M ${left.x + left.w / 2} ${left.y} L ${right.x - right.w / 2} ${right.y}" fill="none" stroke="${color}" stroke-width="1.8" marker-end="url(#report-arrow)" />`;
-    }
-    const y1 = a.y + 22;
-    const y2 = b.y - 22;
-    return `<path d="M ${a.x} ${y1} C ${a.x} ${(y1 + y2) / 2}, ${b.x} ${(y1 + y2) / 2}, ${b.x} ${y2}" fill="none" stroke="${color}" stroke-width="1.8" marker-end="url(#report-arrow)" />`;
-  }).join("");
-  const boxes = nodes.map((node) => {
-    const stroke = node.skipped ? "#9bb8b6" : node.ok ? "#0f7c84" : "#b42318";
-    const fillColor = node.skipped ? "#f7fbfb" : node.file ? "#fff8ee" : "#f4fbfa";
-    return `
-      <g transform="translate(${node.x} ${node.y})">
-        <title>${esc(node.detail || node.label)}</title>
-        <rect x="${-node.w / 2}" y="-22" width="${node.w}" height="44" rx="10" fill="${fillColor}" stroke="${stroke}" />
-        <text text-anchor="middle" y="${node.detail ? -2 : 5}" font-size="13" fill="#14343a">${esc(node.label).slice(0, 22)}</text>
-        ${node.detail ? `<text text-anchor="middle" y="14" font-size="11" fill="#1a7a72">${esc(node.detail).slice(0, 24)}</text>` : ""}
-      </g>`;
-  }).join("");
-  host.innerHTML = `
-    <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Segoe UI, sans-serif">
-      <defs>
-        <marker id="report-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-          <path d="M0,0 L7,3 L0,6" fill="#0f7c84" />
-        </marker>
-      </defs>
-      ${lines}${boxes}
-    </svg>`;
 }
 
 function paintScope() {
@@ -1684,8 +1462,52 @@ async function openProjectAgents() {
   selectSettingsTab("agents");
 }
 
+function pickBox() {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  return input;
+}
+
+function pickRow(input, text, title, i18nKey) {
+  const label = document.createElement("label");
+  label.className = "pick-row";
+  const span = document.createElement("span");
+  if (i18nKey) {
+    span.dataset.i18n = i18nKey;
+    span.textContent = t(i18nKey);
+  } else {
+    span.textContent = text;
+  }
+  if (title) span.title = title;
+  label.append(input, span);
+  return label;
+}
+
+function pickGroup(title, i18nKey) {
+  const section = document.createElement("section");
+  section.className = "pick-group";
+  const head = document.createElement("div");
+  head.className = "pick-title";
+  if (i18nKey) {
+    head.dataset.i18n = i18nKey;
+    head.textContent = t(i18nKey);
+  } else {
+    head.textContent = title;
+  }
+  section.appendChild(head);
+  return section;
+}
+
+function selectAllRow() {
+  const input = pickBox();
+  const label = pickRow(input, "", "", "selectAll");
+  label.classList.add("pick-master");
+  return { input, label };
+}
+
 async function renderProjectAgents() {
   const list = document.getElementById("agent-list");
+  list.className = "pick-list";
   list.innerHTML = "";
   if (!state.projectId) {
     list.textContent = t("settingsNoProject");
@@ -1696,86 +1518,179 @@ async function renderProjectAgents() {
     list.textContent = t("agentNone");
     return;
   }
-  const master = document.createElement("input");
-  master.type = "checkbox";
-  const masterLabel = document.createElement("label");
-  masterLabel.className = "check check-all";
-  const masterText = document.createElement("span");
-  masterText.textContent = t("selectAll");
-  masterLabel.append(masterText, master);
-  list.appendChild(masterLabel);
+  const all = selectAllRow();
+  const master = all.input;
+  all.label.classList.add("pick-span");
+  list.appendChild(all.label);
   const boxes = [];
+  const groupMasters = [];
   for (const group of groupAgents(agents)) {
-    const title = document.createElement("div");
-    title.className = "group-label";
-    title.textContent = group.role;
-    list.appendChild(title);
+    const section = pickGroup(group.role);
+    const groupAll = selectAllRow();
+    section.appendChild(groupAll.label);
+    const groupBoxes = [];
     for (const agent of group.agents) {
-      const label = document.createElement("label");
-      label.className = "check";
-      const input = document.createElement("input");
-      input.type = "checkbox";
+      const input = pickBox();
       input.checked = agent.enabled;
       input.dataset.id = agent.id;
       input.onchange = () => {
+        paintMaster(groupAll.input, groupBoxes);
         paintMaster(master, boxes);
         saveProjectAgents();
       };
-      const span = document.createElement("span");
-      span.textContent = agentLine(agent);
-      span.title = agent.file_path;
-      label.append(span, input);
-      list.appendChild(label);
+      section.appendChild(pickRow(input, agentLine(agent), agent.file_path));
+      groupBoxes.push(input);
       boxes.push(input);
     }
+    groupAll.input.onchange = () => {
+      const next = groupAll.input.checked;
+      groupAll.input.indeterminate = false;
+      for (const box of groupBoxes) box.checked = next;
+      paintMaster(master, boxes);
+      saveProjectAgents();
+    };
+    paintMaster(groupAll.input, groupBoxes);
+    groupMasters.push(groupAll.input);
+    list.appendChild(section);
   }
   paintMaster(master, boxes);
   master.onchange = () => {
     const next = master.checked;
-    for (const box of boxes) box.checked = next;
     master.indeterminate = false;
+    for (const box of boxes) box.checked = next;
+    for (const groupAll of groupMasters) {
+      groupAll.checked = next;
+      groupAll.indeterminate = false;
+    }
     saveProjectAgents();
   };
 }
 
-const OCR_FORMATS = ["jpeg", "png", "tiff", "webp", "pdf"];
+const SOURCE_FALLBACK = [
+  { id: "office", formats: ["doc", "docx", "rtf", "xls", "xlsx", "xlsb", "ppt", "pptx", "odt", "ods", "odp", "eml"] },
+  { id: "ocr", formats: ["jpeg", "png", "bmp", "tiff", "webp", "pdf"] },
+  { id: "code", formats: ["py", "java", "abap", "js", "sql", "css"] },
+  { id: "markup", formats: ["html", "xml", "md", "json", "yaml"] },
+  { id: "notepad", formats: ["txt", "csv", "properties", "parquet"] },
+];
 
-function renderOcrFormats(selected) {
+const SOURCE_LABEL = {
+  ocr: "groupOcr",
+  office: "groupOffice",
+  mail: "groupMail",
+  markup: "groupMarkup",
+  notepad: "groupNotepad",
+  code: "groupCode",
+};
+
+function renderSources(settings, projects) {
   const list = document.getElementById("ocr-list");
   if (!list) return;
+  list.className = "pick-list";
   const enabled = new Set(
-    (selected || "jpeg,png,tiff,webp,pdf").split(",").map((item) => item.trim()).filter(Boolean),
+    String(settings.ocr_formats || "").split(",").map((item) => item.trim()).filter(Boolean),
   );
+  const chosen = new Set(
+    String(settings.rag_projects || "").split(",").map((item) => item.trim()).filter(Boolean),
+  );
+  const rawGroups = Array.isArray(settings.source_groups) && settings.source_groups.length
+    ? settings.source_groups
+    : SOURCE_FALLBACK;
+  const merged = rawGroups
+    .filter((group) => group.id !== "mail")
+    .map((group) => ({ id: group.id, formats: [...(group.formats || [])] }));
+  const office = merged.find((group) => group.id === "office");
+  const mail = rawGroups.find((group) => group.id === "mail");
+  if (office && mail) {
+    for (const format of mail.formats || []) {
+      if (!office.formats.includes(format)) office.formats.push(format);
+    }
+  }
+  const order = ["office", "ocr", "code", "markup", "notepad"];
+  const groups = merged.sort((a, b) => {
+    const left = order.indexOf(a.id);
+    const right = order.indexOf(b.id);
+    return (left < 0 ? 99 : left) - (right < 0 ? 99 : right);
+  });
   list.innerHTML = "";
-  const master = document.createElement("input");
-  master.type = "checkbox";
-  const masterLabel = document.createElement("label");
-  masterLabel.className = "check check-all";
-  const masterText = document.createElement("span");
-  masterText.textContent = t("selectAll");
-  masterLabel.append(masterText, master);
-  list.appendChild(masterLabel);
+  const all = selectAllRow();
+  const master = all.input;
+  all.label.classList.add("pick-span");
+  list.appendChild(all.label);
   const boxes = [];
-  for (const format of OCR_FORMATS) {
-    const label = document.createElement("label");
-    label.className = "check";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.dataset.format = format;
-    input.checked = enabled.has(format);
-    input.onchange = () => paintMaster(master, boxes);
-    const span = document.createElement("span");
-    span.textContent = format;
-    label.append(span, input);
-    list.appendChild(label);
-    boxes.push(input);
+  const groupMasters = [];
+  for (const group of groups) {
+    const formats = group.formats.filter(Boolean);
+    if (!formats.length) continue;
+    const section = pickGroup("", SOURCE_LABEL[group.id] || "groupOcr");
+    if (group.id === "office") section.classList.add("pick-wide");
+    const groupBoxes = [];
+    const groupAll = selectAllRow();
+    section.appendChild(groupAll.label);
+    for (const format of formats) {
+      const input = pickBox();
+      input.dataset.format = format;
+      input.dataset.group = group.id;
+      input.checked = enabled.has(format);
+      input.onchange = () => {
+        paintMaster(groupAll.input, groupBoxes);
+        paintMaster(master, boxes);
+      };
+      section.appendChild(pickRow(input, format));
+      groupBoxes.push(input);
+      boxes.push(input);
+    }
+    groupAll.input.onchange = () => {
+      const next = groupAll.input.checked;
+      groupAll.input.indeterminate = false;
+      for (const box of groupBoxes) box.checked = next;
+      paintMaster(master, boxes);
+    };
+    paintMaster(groupAll.input, groupBoxes);
+    groupMasters.push(groupAll.input);
+    list.appendChild(section);
   }
   paintMaster(master, boxes);
   master.onchange = () => {
     const next = master.checked;
     for (const box of boxes) box.checked = next;
     master.indeterminate = false;
+    for (const groupAll of groupMasters) {
+      groupAll.checked = next;
+      groupAll.indeterminate = false;
+    }
   };
+
+  const indexed = (projects || []).filter(
+    (project) => project.index_state === "ready" && project.id !== state.projectId,
+  );
+  const block = pickGroup("", "sourcesProjects");
+  if (!indexed.length) {
+    const empty = document.createElement("p");
+    empty.className = "pick-empty";
+    empty.dataset.i18n = "sourcesNone";
+    empty.textContent = t("sourcesNone");
+    block.appendChild(empty);
+  } else {
+    const projectBoxes = [];
+    const projectAll = selectAllRow();
+    block.appendChild(projectAll.label);
+    for (const project of indexed) {
+      const input = pickBox();
+      input.dataset.project = project.id;
+      input.checked = chosen.has(project.id);
+      input.onchange = () => paintMaster(projectAll.input, projectBoxes);
+      block.appendChild(pickRow(input, project.name, project.folder));
+      projectBoxes.push(input);
+    }
+    projectAll.input.onchange = () => {
+      const next = projectAll.input.checked;
+      projectAll.input.indeterminate = false;
+      for (const box of projectBoxes) box.checked = next;
+    };
+    paintMaster(projectAll.input, projectBoxes);
+  }
+  list.appendChild(block);
 }
 
 async function saveProjectAgents() {
@@ -1796,14 +1711,17 @@ async function openSettings() {
   form.language.value = state.lang;
   paintScope();
   document.getElementById("settings").hidden = false;
-  await renderProjectAgents();
-  const settings = await api(`/api/projects/${state.projectId}/settings`);
+  const [, settings, projects] = await Promise.all([
+    renderProjectAgents(),
+    api(`/api/projects/${state.projectId}/settings`),
+    api("/api/projects"),
+  ]);
   form.temperature.value = settings.temperature;
   form.top_p.value = settings.top_p;
   form.top_k.value = settings.top_k;
   ["temperature", "top_p", "top_k"].forEach((name) => syncSlider(form[name]));
   form.context.value = settings.context;
-  renderOcrFormats(settings.ocr_formats);
+  renderSources(settings, projects);
   form.voice_enabled.checked = settings.voice_enabled;
   form.language.value = settings.language === "en" ? "en" : "ru";
   state.schema = await api(`/api/projects/${state.projectId}/schema`);
@@ -1936,10 +1854,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   document.getElementById("close-report").onclick = () => {
     document.getElementById("report").hidden = true;
-  };
-  document.getElementById("report-graph").onclick = () => {
-    state.reportGraph = !state.reportGraph;
-    renderReport();
   };
   document.getElementById("rename-chat").onclick = () => {
     if (!state.projectId || !state.chatId) return;

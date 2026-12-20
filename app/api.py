@@ -6,7 +6,7 @@ import asyncio
 import json
 import shutil
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
@@ -14,15 +14,29 @@ from pydantic import BaseModel, Field
 
 from app.config import DATA_DIR, UI_DIR
 from app.db.database import init_project_db, new_id, project_db, project_dir, registry, utc_now
-from app.services.agent_service import mirror_linked_agents, mirror_project_agents, validate_agent_file
+from app.services.agent_service import (
+    ensure_default_agents,
+    mark_agents_configured,
+    mirror_linked_agents,
+    mirror_project_agents,
+    validate_agent_file,
+)
 from app.services.chat_search import search_chats
 from app.services.chat_service import reply_events
 from app.services.export_service import message_rows, to_docx, to_pdf, to_txt
 from app.services.llm_service import runtime_status
 from app.services.metrics_service import chat_report, drop_chat, project_report
-from app.services.sync_service import index_status, mark_index, schedule_sync, sync_project, watch_folder
-from app.services.voice_service import transcribe, voice_status
-
+from app.services.sync_service import (
+    OCR_IMAGE_NAMES,
+    SOURCE_GROUPS,
+    index_status,
+    mark_index,
+    parse_source_formats,
+    run_ready,
+    schedule_sync,
+    sync_project,
+    watch_folder,
+)
 router = APIRouter()
 
 
@@ -50,8 +64,8 @@ class SettingsIn(BaseModel):
     context: int = Field(ge=512, le=8192)
     ocr_enabled: bool = True
     ocr_formats: str = "jpeg,png,tiff,webp,pdf"
-    voice_enabled: bool = True
-    language: Literal["ru", "en"] = "ru"
+    source_formats: Optional[str] = None
+    rag_projects: str = ""
 
 
 class ExportIn(BaseModel):
@@ -69,16 +83,30 @@ class ProjectAgentsIn(BaseModel):
     ids: list[str] = Field(default_factory=list)
 
 
-def _missing(exc: Exception) -> HTTPException:
-    return HTTPException(status_code=409, detail=str(exc))
+def _stored_formats(body: SettingsIn) -> tuple[str, str]:
+    if body.source_formats is not None:
+        enabled = parse_source_formats(body.source_formats, None)
+    else:
+        enabled = parse_source_formats(None, body.ocr_formats)
+    images = [name for name in enabled if name in OCR_IMAGE_NAMES]
+    return ",".join(enabled), ",".join(images)
 
 
-_OCR_NAMES = ("jpeg", "png", "tiff", "webp", "pdf")
-
-
-def _ocr_formats(raw: str) -> str:
-    picked = [name for name in _OCR_NAMES if name in {part.strip() for part in raw.split(",")}]
-    return ",".join(picked)
+async def _stored_projects(project_id: str, raw: str) -> str:
+    wanted = []
+    seen = set()
+    for part in raw.split(","):
+        item = part.strip()
+        if not item or item == project_id or item in seen:
+            continue
+        seen.add(item)
+        wanted.append(item)
+    if not wanted:
+        return ""
+    async with registry() as db:
+        rows = await (await db.execute("SELECT id FROM projects")).fetchall()
+    known = {row["id"] for row in rows}
+    return ",".join(item for item in wanted if item in known)
 
 
 @router.get("/")
@@ -88,9 +116,7 @@ async def index() -> HTMLResponse:
 
 @router.get("/api/runtime")
 async def runtime() -> dict:
-    status = runtime_status()
-    status.update(voice_status())
-    return status
+    return runtime_status()
 
 
 @router.post("/api/pick-folder")
@@ -120,7 +146,7 @@ async def pick_file() -> dict:
         root.withdraw()
         root.attributes("-topmost", True)
         selected = filedialog.askopenfilename(
-            filetypes=[("Markdown", "*.md"), ("Все файлы", "*.*")],
+            filetypes=[("Markdown", "*.md"), ("All files", "*.*")],
         )
         root.destroy()
         return selected or ""
@@ -151,7 +177,7 @@ async def list_projects() -> list[dict]:
 async def create_project(body: ProjectIn) -> dict:
     folder = Path(body.folder)
     if not folder.is_dir():
-        raise HTTPException(status_code=400, detail="Укажите существующую папку с документами.")
+        raise HTTPException(status_code=400, detail="Choose an existing document folder.")
     project_id = new_id()
     chat_id = new_id()
     await init_project_db(project_id)
@@ -163,9 +189,10 @@ async def create_project(body: ProjectIn) -> dict:
     async with project_db(project_id) as db:
         await db.execute(
             "INSERT INTO chats(id, name, created_at) VALUES (?, ?, ?)",
-            (chat_id, "Чат 1", utc_now()),
+            (chat_id, "Chat 1", utc_now()),
         )
     await mark_index(project_id, "pending")
+    await ensure_default_agents(project_id)
     watch_folder(project_id, str(folder))
     schedule_sync(project_id)
     return {"id": project_id, "chat_id": chat_id, "index_state": "pending"}
@@ -176,7 +203,7 @@ async def rename_project(project_id: str, body: RenameIn) -> dict:
     async with registry() as db:
         cursor = await db.execute("UPDATE projects SET name = ? WHERE id = ?", (body.name.strip(), project_id))
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Проект не найден.")
+            raise HTTPException(status_code=404, detail="Project not found.")
     return {"ok": True}
 
 
@@ -205,11 +232,9 @@ async def list_chats(project_id: str) -> list[dict]:
 
 
 async def _require_index(project_id: str) -> None:
-    status = await index_status(project_id)
-    if status["index_state"] == "ready":
-        return
-    detail = status["index_error"] or "Проект ещё индексируется."
-    raise HTTPException(status_code=409, detail=detail)
+    detail = await run_ready(project_id)
+    if detail:
+        raise HTTPException(status_code=409, detail=detail)
 
 
 @router.post("/api/projects/{project_id}/chats")
@@ -220,7 +245,7 @@ async def create_chat(project_id: str) -> dict:
         count = await (await db.execute("SELECT COUNT(*) AS n FROM chats")).fetchone()
         await db.execute(
             "INSERT INTO chats(id, name, created_at) VALUES (?, ?, ?)",
-            (chat_id, f"Чат {count['n'] + 1}", utc_now()),
+            (chat_id, f"Chat {count['n'] + 1}", utc_now()),
         )
     return {"id": chat_id}
 
@@ -230,7 +255,7 @@ async def rename_chat(project_id: str, chat_id: str, body: RenameIn) -> dict:
     async with project_db(project_id) as db:
         cursor = await db.execute("UPDATE chats SET name = ? WHERE id = ?", (body.name.strip(), chat_id))
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Чат не найден.")
+            raise HTTPException(status_code=404, detail="Chat not found.")
     return {"ok": True}
 
 
@@ -239,7 +264,7 @@ async def delete_chat(project_id: str, chat_id: str) -> dict:
     async with project_db(project_id) as db:
         cursor = await db.execute("DELETE FROM chats WHERE id = ?", (chat_id,))
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Чат не найден.")
+            raise HTTPException(status_code=404, detail="Chat not found.")
         await db.execute("DELETE FROM messages WHERE chat_id = ?", (chat_id,))
         await db.execute("DELETE FROM token_usage WHERE chat_id = ?", (chat_id,))
         await db.execute("DELETE FROM traces WHERE chat_id = ?", (chat_id,))
@@ -252,10 +277,10 @@ async def project_metrics(project_id: str) -> dict:
     async with registry() as db:
         project = await (await db.execute("SELECT name FROM projects WHERE id = ?", (project_id,))).fetchone()
     if project is None:
-        raise HTTPException(status_code=404, detail="Проект не найден.")
+        raise HTTPException(status_code=404, detail="Project not found.")
     report = await project_report(project_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="Проект не найден.")
+        raise HTTPException(status_code=404, detail="Project not found.")
     report["title"] = project["name"]
     return report
 
@@ -264,7 +289,7 @@ async def project_metrics(project_id: str) -> dict:
 async def chat_metrics(project_id: str, chat_id: str) -> dict:
     report = await chat_report(project_id, chat_id)
     if report is None:
-        raise HTTPException(status_code=404, detail="Чат не найден.")
+        raise HTTPException(status_code=404, detail="Chat not found.")
     return report
 
 
@@ -305,7 +330,7 @@ async def upload_file(project_id: str, chat_id: str, file: UploadFile = File(...
     async with registry() as db:
         row = await (await db.execute("SELECT folder FROM projects WHERE id = ?", (project_id,))).fetchone()
     if row is None:
-        raise HTTPException(status_code=404, detail="Проект не найден.")
+        raise HTTPException(status_code=404, detail="Project not found.")
     name = Path(file.filename or "file").name
     dest = Path(row["folder"]) / name
     dest.write_bytes(await file.read())
@@ -380,23 +405,29 @@ async def get_settings(project_id: str) -> dict:
         "top_k": int(values.get("top_k", "20")),
         "context": int(values.get("context", "4096")),
         "ocr_enabled": values.get("ocr_enabled", "1") == "1",
-        "ocr_formats": values.get("ocr_formats", "jpeg,png,tiff,webp,pdf"),
-        "voice_enabled": values.get("voice_enabled", "1") == "1",
-        "language": values.get("language") if values.get("language") in ("ru", "en") else "ru",
+        "ocr_formats": ",".join(
+            parse_source_formats(
+                values["source_formats"] if "source_formats" in values else None,
+                values["ocr_formats"] if "ocr_formats" in values else None,
+            )
+        ),
+        "source_groups": [{"id": group, "formats": list(names)} for group, names in SOURCE_GROUPS],
+        "rag_projects": values.get("rag_projects", ""),
     }
 
 
 @router.put("/api/projects/{project_id}/settings")
 async def put_settings(project_id: str, body: SettingsIn) -> dict:
+    source_formats, image_formats = _stored_formats(body)
     pairs = {
         "temperature": str(body.temperature),
         "top_p": str(body.top_p),
         "top_k": str(body.top_k),
         "context": str(body.context),
         "ocr_enabled": "1" if body.ocr_enabled else "0",
-        "ocr_formats": _ocr_formats(body.ocr_formats),
-        "voice_enabled": "1" if body.voice_enabled else "0",
-        "language": body.language,
+        "ocr_formats": image_formats,
+        "source_formats": source_formats,
+        "rag_projects": await _stored_projects(project_id, body.rag_projects),
     }
     async with project_db(project_id) as db:
         for key, value in pairs.items():
@@ -449,7 +480,7 @@ async def update_catalog_agent(agent_id: str, body: CatalogAgentIn) -> dict:
             (body.name.strip(), body.role.strip(), file_path, utc_now(), agent_id),
         )
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Агент не найден.")
+            raise HTTPException(status_code=404, detail="Agent not found.")
     await mirror_linked_agents()
     return {"ok": True}
 
@@ -460,13 +491,14 @@ async def delete_catalog_agent(agent_id: str) -> dict:
         await db.execute("DELETE FROM project_agents WHERE agent_id = ?", (agent_id,))
         cursor = await db.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Агент не найден.")
+            raise HTTPException(status_code=404, detail="Agent not found.")
     await mirror_linked_agents()
     return {"ok": True}
 
 
 @router.get("/api/projects/{project_id}/agents")
 async def list_project_agents(project_id: str) -> list[dict]:
+    await ensure_default_agents(project_id)
     async with registry() as db:
         rows = await (
             await db.execute(
@@ -487,18 +519,19 @@ async def set_project_agents(project_id: str, body: ProjectAgentsIn) -> dict:
     async with registry() as db:
         project = await (await db.execute("SELECT id FROM projects WHERE id = ?", (project_id,))).fetchone()
         if project is None:
-            raise HTTPException(status_code=404, detail="Проект не найден.")
+            raise HTTPException(status_code=404, detail="Project not found.")
         unique = list(dict.fromkeys(body.ids))
         for agent_id in unique:
             found = await (await db.execute("SELECT id FROM agents WHERE id = ?", (agent_id,))).fetchone()
             if found is None:
-                raise HTTPException(status_code=400, detail="Агент не найден.")
+                raise HTTPException(status_code=400, detail="Agent not found.")
         await db.execute("DELETE FROM project_agents WHERE project_id = ?", (project_id,))
         for agent_id in unique:
             await db.execute(
                 "INSERT INTO project_agents(project_id, agent_id) VALUES (?, ?)",
                 (project_id, agent_id),
             )
+    await mark_agents_configured(project_id)
     await mirror_project_agents(project_id)
     return {"ok": True}
 
@@ -508,7 +541,7 @@ async def project_schema(project_id: str) -> dict:
     async with registry() as db:
         project = await (await db.execute("SELECT name, folder FROM projects WHERE id = ?", (project_id,))).fetchone()
     if project is None:
-        raise HTTPException(status_code=404, detail="Проект не найден.")
+        raise HTTPException(status_code=404, detail="Project not found.")
     async with project_db(project_id) as db:
         chunks = await (await db.execute("SELECT COUNT(*) AS n FROM chunks")).fetchone()
         chats = await (await db.execute("SELECT COUNT(*) AS n FROM chats")).fetchone()
@@ -535,18 +568,3 @@ async def project_schema(project_id: str) -> dict:
         "agents": len(names),
         "agent_names": names,
     }
-
-
-@router.post("/api/projects/{project_id}/voice")
-async def voice(project_id: str, file: UploadFile = File(...)) -> dict:
-    folder = DATA_DIR / "voice"
-    folder.mkdir(parents=True, exist_ok=True)
-    dest = folder / f"{project_id}.wav"
-    dest.write_bytes(await file.read())
-    try:
-        text = await asyncio.to_thread(transcribe, dest)
-    except FileNotFoundError as exc:
-        raise _missing(exc) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {"text": text}

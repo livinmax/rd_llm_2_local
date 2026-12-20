@@ -19,6 +19,9 @@ PORT = int(os.environ.get("LLM_HOME_PORT", "8765"))
 
 # One reply is one generation. The cap stops a long answer; the model can stop earlier.
 DEFAULT_MAX_NEW_TOKENS = 768
+FOLLOWUP_MAX_NEW_TOKENS = 256
+FOLLOWUP_CHUNKS = 3
+DEEP_TEMPERATURE = 0.2
 DEFAULT_CONTEXT = 4096
 DEFAULT_TOP_P = 0.9
 DEFAULT_TOP_K = 20
@@ -37,28 +40,34 @@ _MIN_GGUF_BYTES = 4_600_000_000
 
 SYSTEM_PROMPTS = {
     "ru": (
-        "Ты jobless, ассистент по коду и документам одного проекта. "
-        "Сначала отвечай по фрагментам проекта. Не выдумывай содержимое файлов. "
-        "Не проси прислать текст, скрины или файлы из папки проекта: они уже в индексе. "
-        "Если во внешнем тексте есть ссылки, сохрани их в ответе. "
-        "Недавние реплики чата показывают, о чём уже говорили. "
-        "Отвечай по-русски, код оставляй как код."
+        "Ты jobless, ассистент по документам одного проекта. "
+        "Отвечай по фрагментам и карточке кейса. Не выдумывай файлы. "
+        "Не проси прислать скрины или текст: они уже во фрагментах. Не пиши, что не можешь проверить скрины. "
+        "Цитируй номера, суммы, валюты, категории и имена программ как во фрагменте. "
+        "Если во фрагментах нет тела метода, так и напиши. Не подставляй соседние имена класса, джоба или таблицы. "
+        "Один факт можно ответить коротко. На причину, шаги, ошибку, расхождение, таблицу и воспроизведение "
+        "назови заказ, сумму, категорию, статус и шаг из фрагментов. "
+        "Ссылки из внешнего текста сохраняй. Отвечай по-русски, код оставляй как код."
     ),
     "en": (
-        "You are jobless, an assistant for the code and documents of one project. "
-        "Answer from the project excerpts first. Do not invent file contents. "
-        "Do not ask the user to paste text, screenshots, or files from the project folder: they are already indexed. "
-        "Keep links from the external text in the reply. "
-        "Recent chat lines show what was already discussed. "
-        "Answer in English and leave code as code."
+        "You are jobless, an assistant for the documents of one project. "
+        "Answer from the excerpts and the case card. Do not invent files. "
+        "Do not ask for screenshots or text: they are already in the excerpts. Do not say you cannot check screenshots. "
+        "Quote numbers, amounts, currencies, categories, and program names as they appear in the excerpts. "
+        "If the excerpts have no method body, say so. Do not fill in a nearby class, job, or table name. "
+        "A single fact may be one short line. For a cause, steps, an error, a mismatch, a table, or how to reproduce, "
+        "name the order, amount, category, status, and step from the excerpts. "
+        "Keep links from the external text. Answer in English and leave code as code."
     ),
     "same": (
-        "You are jobless, an assistant for the code and documents of one project. "
-        "Answer from the project excerpts first. Do not invent file contents. "
-        "Do not ask the user to paste text, screenshots, or files from the project folder: they are already indexed. "
-        "Keep links from the external text in the reply. "
-        "Recent chat lines show what was already discussed. "
-        "Answer in the same language as the user question and leave code as code."
+        "You are jobless, an assistant for the documents of one project. "
+        "Answer from the excerpts and the case card. Do not invent files. "
+        "Do not ask for screenshots or text: they are already in the excerpts. Do not say you cannot check screenshots. "
+        "Quote numbers, amounts, currencies, categories, and program names as they appear in the excerpts. "
+        "If the excerpts have no method body, say so. Do not fill in a nearby class, job, or table name. "
+        "A single fact may be one short line. For a cause, steps, an error, a mismatch, a table, or how to reproduce, "
+        "name the order, amount, category, status, and step from the excerpts. "
+        "Keep links from the external text. Answer in the same language as the user and leave code as code."
     ),
 }
 SYSTEM_PROMPT = SYSTEM_PROMPTS["ru"]
@@ -101,6 +110,31 @@ def _first_gguf(folder: Path) -> Path | None:
         return preferred[0]
     q4 = [path for path in files if "q4_k_m" in path.name.lower()]
     return (q4 or files)[0] if (q4 or files) else None
+
+
+def gguf_file_small() -> Path | None:
+    """A 3B GGUF, when it is on disk. Factual replies use it; 7B stays on comparisons."""
+    folders = [MODELS_DIR]
+    pointer = weights_dir()
+    if pointer not in folders:
+        folders.append(pointer)
+    found: list[Path] = []
+    for folder in folders:
+        if folder.is_file() and "3b" in folder.name.lower() and folder.stat().st_size >= 800_000_000:
+            found.append(folder)
+            continue
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("*.gguf"):
+            name = path.name.lower()
+            if "3b" not in name or "7b" in name or "of-000" in name:
+                continue
+            try:
+                if path.is_file() and path.stat().st_size >= 800_000_000:
+                    found.append(path)
+            except OSError:
+                continue
+    return found[0] if found else None
 
 
 def gguf_file() -> Path | None:

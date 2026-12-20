@@ -99,17 +99,11 @@ CREATE TABLE IF NOT EXISTS chat_metrics (
     chat_id TEXT PRIMARY KEY,
     project_id TEXT NOT NULL,
     turns INTEGER NOT NULL DEFAULT 0,
-    prompt_tokens INTEGER NOT NULL DEFAULT 0,
     completion_tokens INTEGER NOT NULL DEFAULT 0,
     elapsed_ms INTEGER NOT NULL DEFAULT 0,
     errors INTEGER NOT NULL DEFAULT 0,
     truncated INTEGER NOT NULL DEFAULT 0,
-    rag_calls INTEGER NOT NULL DEFAULT 0,
-    rag_hits INTEGER NOT NULL DEFAULT 0,
     rag_empty INTEGER NOT NULL DEFAULT 0,
-    agent_calls INTEGER NOT NULL DEFAULT 0,
-    agent_errors INTEGER NOT NULL DEFAULT 0,
-    retries INTEGER NOT NULL DEFAULT 0,
     files_used INTEGER NOT NULL DEFAULT 0,
     runs TEXT NOT NULL DEFAULT '[]',
     updated_at TEXT NOT NULL
@@ -117,22 +111,13 @@ CREATE TABLE IF NOT EXISTS chat_metrics (
 
 CREATE TABLE IF NOT EXISTS project_metrics (
     project_id TEXT PRIMARY KEY,
-    chats INTEGER NOT NULL DEFAULT 0,
     turns INTEGER NOT NULL DEFAULT 0,
-    prompt_tokens INTEGER NOT NULL DEFAULT 0,
     completion_tokens INTEGER NOT NULL DEFAULT 0,
     elapsed_ms INTEGER NOT NULL DEFAULT 0,
     errors INTEGER NOT NULL DEFAULT 0,
     truncated INTEGER NOT NULL DEFAULT 0,
-    rag_calls INTEGER NOT NULL DEFAULT 0,
-    rag_hits INTEGER NOT NULL DEFAULT 0,
     rag_empty INTEGER NOT NULL DEFAULT 0,
-    agent_calls INTEGER NOT NULL DEFAULT 0,
-    agent_errors INTEGER NOT NULL DEFAULT 0,
-    retries INTEGER NOT NULL DEFAULT 0,
     files_used INTEGER NOT NULL DEFAULT 0,
-    files_ready INTEGER NOT NULL DEFAULT 0,
-    files_error INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
 """

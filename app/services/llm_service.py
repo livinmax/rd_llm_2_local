@@ -10,6 +10,7 @@ from app.config import (
     LLM_CONTEXT,
     MODELS_DIR,
     gguf_file,
+    gguf_file_small,
     load_manifest,
     physical_cores,
 )
@@ -39,7 +40,7 @@ def cut_repeated_lines(text: str) -> str:
     if pending is not None:
         kept.append(pending)
     return "\n".join(kept).rstrip()
-_engine: "LlmEngine | None" = None
+_engines: dict[str, "LlmEngine"] = {}
 _load_error: str | None = None
 
 
@@ -75,6 +76,21 @@ class LlmEngine:
             use_mlock=False,
             verbose=False,
         )
+        self._arm_cache()
+
+    def _arm_cache(self) -> None:
+        """Keep the system prompt and repeated excerpts in the KV cache."""
+        try:
+            from llama_cpp import LlamaRAMCache
+
+            cache = LlamaRAMCache(capacity_bytes=256 * 1024 * 1024)
+            setter = getattr(self.llm, "set_cache", None)
+            if setter:
+                setter(cache)
+            else:
+                self.llm.cache = cache
+        except Exception:
+            return
 
     def generate(
         self,
@@ -140,19 +156,35 @@ class LlmEngine:
         return final, truncated, len(token_ids), produced
 
 
-def get_engine() -> LlmEngine:
-    global _engine, _load_error
-    path = gguf_file()
-    if path is None:
+def answer_model(compare: bool) -> str:
+    """3B writes the factual reply. 7B is only for comparing variants."""
+    small = gguf_file_small()
+    full = gguf_file()
+    chosen = full if compare and full is not None else small or full
+    if chosen is None:
+        raise FileNotFoundError(
+            "Нет файла models_cache\\"
+            + GGUF_NAME
+            + ". Скачайте один официальный GGUF Qwen2.5-Coder-7B-Instruct-GGUF и положите его в папку проекта."
+        )
+    return str(chosen)
+
+
+def get_engine(model_path: str | None = None) -> LlmEngine:
+    global _load_error
+    path = model_path or (str(gguf_file()) if gguf_file() is not None else "")
+    if not path:
         raise FileNotFoundError(
             "Нет файла models_cache\\"
             + GGUF_NAME
             + ". Скачайте один официальный GGUF Qwen2.5-Coder-7B-Instruct-GGUF и положите его в папку проекта."
         )
     with _lock:
-        if _engine is None:
+        engine = _engines.get(path)
+        if engine is None:
             try:
-                _engine = LlmEngine(str(path))
+                engine = LlmEngine(path)
+                _engines[path] = engine
                 _load_error = None
             except ImportError as exc:
                 _load_error = str(exc)
@@ -162,4 +194,4 @@ def get_engine() -> LlmEngine:
             except Exception as exc:
                 _load_error = str(exc)
                 raise
-        return _engine
+        return engine
