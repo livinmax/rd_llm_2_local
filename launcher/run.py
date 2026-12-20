@@ -1,8 +1,8 @@
 """Start jobless from the editor. llm-home.exe and run.py stay as they are.
 
 The editor may point at any Python, including .venv. This script writes the
-portable ._pth first, then starts a new runtime process so site-packages,
-including uvicorn, is visible. The console stays attached.
+portable ._pth first, then starts a new process that can import uvicorn.
+The console stays attached.
 """
 
 from __future__ import annotations
@@ -14,9 +14,11 @@ import urllib.request
 from pathlib import Path
 
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
+_PROBE = "import uvicorn, fastapi, aiosqlite, PIL"
 _MISSING = (
-    "Рядом нет runtime\\python\\python.exe.\n"
-    "Папка runtime в git не входит. Скопируйте её вместе с проектом.\n"
+    "Ни один Python не видит пакеты приложения, включая uvicorn.\n"
+    "Системный Python редактора подходит только если в нём уже стоят зависимости.\n"
+    "Иначе нужна папка runtime\\python из полной копии проекта.\n"
     "Пакеты заново не скачиваются."
 )
 
@@ -30,23 +32,14 @@ def _root() -> Path:
     raise SystemExit(1)
 
 
-def _runtime_python(root: Path) -> Path:
-    python = root / "runtime" / "python" / "python.exe"
-    if python.is_file():
-        return python
-    print(_MISSING, file=sys.stderr)
-    raise SystemExit(1)
-
-
 def _write_pth(python: Path) -> None:
     files = list(python.parent.glob("python*._pth"))
     if not files:
-        print("В переносном Python нет файла ._pth.", file=sys.stderr)
-        raise SystemExit(1)
+        return
     files[0].write_text(_PTH, encoding="ascii")
 
 
-def _env(python: Path) -> dict[str, str]:
+def _runtime_env(python: Path) -> dict[str, str]:
     python_dir = python.parent
     env = os.environ.copy()
     env["PATH"] = str(python_dir) + os.pathsep + env.get("PATH", "")
@@ -62,6 +55,13 @@ def _env(python: Path) -> dict[str, str]:
     return env
 
 
+def _plain_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env.pop("PYTHONHOME", None)
+    env["LLM_HOME_CONSOLE"] = "1"
+    return env
+
+
 def _port() -> str:
     return os.environ.get("LLM_HOME_PORT", "8765")
 
@@ -74,9 +74,9 @@ def _up() -> bool:
         return False
 
 
-def _has_uvicorn(python: Path, root: Path, env: dict[str, str]) -> bool:
+def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
     probe = subprocess.run(
-        [str(python), "-c", "import uvicorn"],
+        [str(python), "-c", _PROBE],
         cwd=root,
         env=env,
         capture_output=True,
@@ -85,23 +85,41 @@ def _has_uvicorn(python: Path, root: Path, env: dict[str, str]) -> bool:
     return probe.returncode == 0
 
 
+def _choose(root: Path) -> tuple[Path, dict[str, str]]:
+    checked: list[str] = []
+    portable = root / "runtime" / "python" / "python.exe"
+    if portable.is_file():
+        _write_pth(portable)
+        env = _runtime_env(portable)
+        checked.append(str(portable))
+        if _can_run(portable, root, env):
+            return portable, env
+    venv = root / ".venv" / "Scripts" / "python.exe"
+    if venv.is_file():
+        env = _plain_env()
+        checked.append(str(venv))
+        if _can_run(venv, root, env):
+            return venv, env
+    current = Path(sys.executable)
+    env = _plain_env()
+    checked.append(str(current))
+    if current.is_file() and _can_run(current, root, env):
+        return current, env
+    print(_MISSING, file=sys.stderr)
+    print("Проверены:", file=sys.stderr)
+    for item in checked:
+        print(item, file=sys.stderr)
+    raise SystemExit(1)
+
+
 def main() -> None:
     root = _root()
-    python = _runtime_python(root)
-    _write_pth(python)
-    env = _env(python)
     os.chdir(root)
     if _up():
         print("jobless уже запущен. Откройте окно через значок у часов.", file=sys.stderr)
         raise SystemExit(1)
-    if not _has_uvicorn(python, root, env):
-        print(
-            "Переносной Python не видит uvicorn.\n"
-            f"Интерпретатор: {python}\n"
-            "Пакет должен лежать в runtime\\python\\Lib\\site-packages.",
-            file=sys.stderr,
-        )
-        raise SystemExit(1)
+    python, env = _choose(root)
+    print(f"jobless: {python}", flush=True)
     try:
         raise SystemExit(subprocess.call([str(python), "-m", "app.main"], cwd=root, env=env))
     except KeyboardInterrupt:

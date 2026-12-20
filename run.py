@@ -2,7 +2,11 @@
 
 Uses the portable runtime when it is in the project folder.
 If that folder was not copied, an already created .venv is used.
+The editor interpreter is used only when it can import the app packages.
 Nothing is downloaded.
+
+A normal start hides the console. A start from the editor keeps this
+process in the foreground so the traceback stays in the editor.
 """
 
 from __future__ import annotations
@@ -15,20 +19,30 @@ import urllib.request
 from pathlib import Path
 
 _PTH = "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n"
+_PROBE = "import uvicorn, fastapi, aiosqlite, PIL"
 _MISSING = (
-    "Рядом со скриптом нет runtime\\python\\python.exe и нет готового .venv.\n"
-    "Папка runtime в git не входит. Скопируйте её вместе с проектом.\n"
-    "Пакеты заново не скачиваются."
+    "Ни один Python не видит пакеты приложения, включая uvicorn.\n"
+    "Пакет в системном Python редактора сюда не подходит: нужен runtime\\python\n"
+    "из полной копии проекта или .venv, куда уже поставлены зависимости.\n"
+    "Папка runtime в git не входит. Пакеты заново не скачиваются."
 )
 
 
 def _fail(message: str) -> None:
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not _from_editor():
         import ctypes
 
         ctypes.windll.user32.MessageBoxW(None, message, "jobless", 0x10)
     print(message, file=sys.stderr)
     raise SystemExit(1)
+
+
+def _from_editor() -> bool:
+    if any("debugpy" in str(arg) for arg in sys.argv):
+        return True
+    if os.environ.get("VSCODE_PID") or os.environ.get("PYCHARM_HOSTED") == "1":
+        return True
+    return os.environ.get("TERM_PROGRAM") == "vscode"
 
 
 def _dirs() -> list[Path]:
@@ -43,29 +57,15 @@ def _dirs() -> list[Path]:
     return found
 
 
-def _find() -> tuple[Path, Path, bool]:
-    """Return project root, python executable, and whether it is the portable runtime."""
+def _root() -> Path:
     for directory in _dirs():
-        portable = directory / "runtime" / "python" / "python.exe"
-        if portable.is_file() and (directory / "app" / "main.py").is_file():
-            return directory, portable, True
-    for directory in _dirs():
-        venv = directory / ".venv" / "Scripts" / "python.exe"
-        if venv.is_file() and (directory / "app" / "main.py").is_file():
-            return directory, venv, False
-    current = Path(sys.executable).resolve()
-    for directory in _dirs():
-        if not (directory / "app" / "main.py").is_file():
-            continue
-        try:
-            current.relative_to(directory)
-        except ValueError:
-            continue
-        return directory, current, "runtime" in current.parts
-    _fail(_MISSING)
+        if (directory / "app" / "main.py").is_file():
+            return directory
+    _fail("Не найден каталог проекта с app\\main.py.")
+    raise AssertionError
 
 
-def _prepare_runtime(root: Path, python: Path) -> dict[str, str]:
+def _prepare_runtime(python: Path) -> dict[str, str]:
     python_dir = python.parent
     files = list(python_dir.glob("python*._pth"))
     if not files:
@@ -83,6 +83,54 @@ def _prepare_runtime(root: Path, python: Path) -> dict[str, str]:
         env["TK_LIBRARY"] = str(tk)
     env["PYTHONNOUSERSITE"] = "1"
     return env
+
+
+def _plain_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env.pop("PYTHONHOME", None)
+    return env
+
+
+def _can_run(python: Path, root: Path, env: dict[str, str]) -> bool:
+    probe = subprocess.run(
+        [str(python), "-c", _PROBE],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    return probe.returncode == 0
+
+
+def _candidates(root: Path) -> list[tuple[Path, bool]]:
+    found: list[tuple[Path, bool]] = []
+    portable = root / "runtime" / "python" / "python.exe"
+    if portable.is_file():
+        found.append((portable, True))
+    venv = root / ".venv" / "Scripts" / "python.exe"
+    if venv.is_file():
+        found.append((venv, False))
+    current = Path(sys.executable)
+    if current.is_file() and all(current.resolve() != item.resolve() for item, _ in found):
+        found.append((current, "runtime" in current.resolve().parts))
+    return found
+
+
+def _find() -> tuple[Path, Path, bool, dict[str, str]]:
+    """Return project root, python executable, portable flag, and environment."""
+    root = _root()
+    checked: list[str] = []
+    for python, portable in _candidates(root):
+        env = _prepare_runtime(python) if portable else _plain_env()
+        checked.append(str(python))
+        if _can_run(python, root, env):
+            return root, python, portable, env
+    editor = Path(sys.executable)
+    detail = "Проверены:\n" + "\n".join(checked)
+    if editor.is_file():
+        detail += f"\nРедактор запустил: {editor}"
+    _fail(_MISSING + "\n" + detail)
+    raise AssertionError
 
 
 def _pythonw(python: Path) -> Path:
@@ -131,15 +179,27 @@ def _up(port: str) -> bool:
         return False
 
 
+def _run_editor(python: Path, root: Path, env: dict[str, str]) -> None:
+    env = env.copy()
+    env["LLM_HOME_CONSOLE"] = "1"
+    print(f"jobless: {python}", flush=True)
+    try:
+        raise SystemExit(subprocess.call([str(python), "-m", "app.main"], cwd=root, env=env))
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+
+
 def main() -> None:
-    root, python, portable = _find()
+    root, python, portable, env = _find()
     os.chdir(root)
-    env = _prepare_runtime(root, python) if portable else os.environ.copy()
     port = env.get("LLM_HOME_PORT", "8765")
     if _up(port):
         _fail("jobless уже запущен. Откройте окно через значок у часов.")
+    if _from_editor():
+        _run_editor(python, root, env)
+        return
     log_path = root / "data" / "launch.log"
-    process = _launch(_pythonw(python), root, env, log_path)
+    process = _launch(_pythonw(python) if portable else python, root, env, log_path)
     for _ in range(40):
         if process.poll() is not None:
             text = log_path.read_text(encoding="utf-8", errors="replace").strip() if log_path.is_file() else ""
