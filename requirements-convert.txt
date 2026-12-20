@@ -1,2 +1,0 @@
-# LLM is the official GGUF loaded by llama.cpp.
-# Do not install torch or onnxruntime-genai for this project.
