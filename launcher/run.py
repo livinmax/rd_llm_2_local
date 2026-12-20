@@ -1,8 +1,8 @@
 """Start jobless from the editor. llm-home.exe and run.py stay as they are.
 
-The editor may point at any Python, including .venv. This script switches to
-the portable runtime, keeps the console, and stays in the foreground so Stop
-in the editor ends the app.
+The editor may point at any Python, including .venv. This script writes the
+portable ._pth first, then starts a new runtime process so site-packages,
+including uvicorn, is visible. The console stays attached.
 """
 
 from __future__ import annotations
@@ -38,34 +38,28 @@ def _runtime_python(root: Path) -> Path:
     raise SystemExit(1)
 
 
-def _same_python(left: Path, right: Path) -> bool:
-    try:
-        return left.resolve() == right.resolve()
-    except OSError:
-        return False
-
-
-def _prepare(root: Path, python: Path) -> None:
-    python_dir = python.parent
-    files = list(python_dir.glob("python*._pth"))
+def _write_pth(python: Path) -> None:
+    files = list(python.parent.glob("python*._pth"))
     if not files:
         print("В переносном Python нет файла ._pth.", file=sys.stderr)
         raise SystemExit(1)
     files[0].write_text(_PTH, encoding="ascii")
-    os.environ["PATH"] = str(python_dir) + os.pathsep + os.environ.get("PATH", "")
-    os.environ.pop("PYTHONHOME", None)
-    os.environ["PYTHONNOUSERSITE"] = "1"
-    os.environ["LLM_HOME_CONSOLE"] = "1"
+
+
+def _env(python: Path) -> dict[str, str]:
+    python_dir = python.parent
+    env = os.environ.copy()
+    env["PATH"] = str(python_dir) + os.pathsep + env.get("PATH", "")
+    env.pop("PYTHONHOME", None)
+    env["PYTHONNOUSERSITE"] = "1"
+    env["LLM_HOME_CONSOLE"] = "1"
     tcl = python_dir / "tcl" / "tcl8.6"
     tk = python_dir / "tcl" / "tk8.6"
     if tcl.is_dir():
-        os.environ["TCL_LIBRARY"] = str(tcl)
+        env["TCL_LIBRARY"] = str(tcl)
     if tk.is_dir():
-        os.environ["TK_LIBRARY"] = str(tk)
-    os.chdir(root)
-    root_text = str(root)
-    if root_text not in sys.path:
-        sys.path.insert(0, root_text)
+        env["TK_LIBRARY"] = str(tk)
+    return env
 
 
 def _port() -> str:
@@ -80,28 +74,38 @@ def _up() -> bool:
         return False
 
 
-def _reexec(python: Path) -> None:
-    script = str(Path(__file__).resolve())
-    command = [str(python), script, *sys.argv[1:]]
-    try:
-        raise SystemExit(subprocess.call(command, cwd=str(_root())))
-    except KeyboardInterrupt:
-        raise SystemExit(130)
+def _has_uvicorn(python: Path, root: Path, env: dict[str, str]) -> bool:
+    probe = subprocess.run(
+        [str(python), "-c", "import uvicorn"],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    return probe.returncode == 0
 
 
 def main() -> None:
     root = _root()
     python = _runtime_python(root)
-    if not _same_python(Path(sys.executable), python):
-        _reexec(python)
-        return
-    _prepare(root, python)
+    _write_pth(python)
+    env = _env(python)
+    os.chdir(root)
     if _up():
         print("jobless уже запущен. Откройте окно через значок у часов.", file=sys.stderr)
         raise SystemExit(1)
-    from app.main import main as start
-
-    start()
+    if not _has_uvicorn(python, root, env):
+        print(
+            "Переносной Python не видит uvicorn.\n"
+            f"Интерпретатор: {python}\n"
+            "Пакет должен лежать в runtime\\python\\Lib\\site-packages.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    try:
+        raise SystemExit(subprocess.call([str(python), "-m", "app.main"], cwd=root, env=env))
+    except KeyboardInterrupt:
+        raise SystemExit(130)
 
 
 if __name__ == "__main__":
