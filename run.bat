@@ -6,8 +6,8 @@ if exist "%PY%" goto run
 set "PY=%~dp0.venv\Scripts\python.exe"
 set "PORTABLE="
 if exist "%PY%" goto run
-echo Рядом нет runtime\python\python.exe и нет готового .venv.
-echo Папка runtime в git не входит. Скопируйте её вместе с проектом.
+echo Neither runtime\python\python.exe nor a ready .venv was found.
+echo The runtime folder is not in git. Create a .venv and install requirements.txt.
 exit /b 1
 :run
 if defined PORTABLE (

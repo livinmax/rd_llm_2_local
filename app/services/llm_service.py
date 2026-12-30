@@ -163,9 +163,9 @@ def answer_model(compare: bool) -> str:
     chosen = full if compare and full is not None else small or full
     if chosen is None:
         raise FileNotFoundError(
-            "Нет файла models_cache\\"
+            "Missing models_cache\\"
             + GGUF_NAME
-            + ". Скачайте один официальный GGUF Qwen2.5-Coder-7B-Instruct-GGUF и положите его в папку проекта."
+            + ". Download the official Qwen2.5-Coder-7B-Instruct-GGUF file and put it in models_cache."
         )
     return str(chosen)
 
@@ -175,9 +175,9 @@ def get_engine(model_path: str | None = None) -> LlmEngine:
     path = model_path or (str(gguf_file()) if gguf_file() is not None else "")
     if not path:
         raise FileNotFoundError(
-            "Нет файла models_cache\\"
+            "Missing models_cache\\"
             + GGUF_NAME
-            + ". Скачайте один официальный GGUF Qwen2.5-Coder-7B-Instruct-GGUF и положите его в папку проекта."
+            + ". Download the official Qwen2.5-Coder-7B-Instruct-GGUF file and put it in models_cache."
         )
     with _lock:
         engine = _engines.get(path)
@@ -189,7 +189,7 @@ def get_engine(model_path: str | None = None) -> LlmEngine:
             except ImportError as exc:
                 _load_error = str(exc)
                 raise RuntimeError(
-                    "В переносном Python нет llama-cpp-python. Папка runtime собрана не полностью."
+                    "llama-cpp-python is missing. Install the packages from requirements.txt."
                 ) from exc
             except Exception as exc:
                 _load_error = str(exc)

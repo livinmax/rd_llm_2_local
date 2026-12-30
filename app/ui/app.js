@@ -11,333 +11,162 @@ const icons = {
   close: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2"/></svg>`,
   copy: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 7h10v12H8z"/><path fill="currentColor" d="M6 5h10V3H4v14h2z"/></svg>`,
   clip: `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 12.5 14.5 6a3 3 0 0 1 4 4L11 17.5a4 4 0 0 1-6-5.5L12 5"/></svg>`,
-  mic: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm-5-3h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 7 11z"/></svg>`,
   plus: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 4h2v16h-2zM4 11h16v2H4z"/></svg>`,
   search: `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="m15 15 5 5"/></svg>`,
   send: `<svg viewBox="0 0 24 24"><path fill="#eefaf8" d="M3 11 21 3l-8 18-2-7z"/></svg>`,
 };
 
-const I18N = {
-  ru: {
-    appTitle: "jobless",
-    projects: "Проекты",
-    sideProject: "Проекты",
-    sideAgent: "Агенты",
-    noProject: "Нет проекта",
-    noChat: "Нет чата",
-    addProject: "Добавить проект",
-    deleteProject: "Удалить проект",
-    newChat: "Новый чат",
-    sync: "Синхронизация",
-    toggleProjects: "Развернуть чаты",
-    renameProject: "Переименовать проект",
-    renameChat: "Переименовать чат",
-    saveChat: "Сохранить чат",
-    searchChats: "Поиск по чатам",
-    searchPlaceholder: "Слово или фраза",
-    searchProject: "Проект",
-    searchChat: "Чат",
-    searchText: "Текст",
-    searchEmpty: "Ничего не найдено",
-    searchBusy: "Ищу по чатам…",
-    searchFailed: "Поиск не выполнен: {name}",
-    settings: "Настройки",
-    minimize: "Свернуть чат",
-    closeChat: "Закрыть чат",
-    attach: "Добавить документ",
-    message: "Сообщение",
-    mic: "Голосовой ввод",
-    send: "Отправить",
-    close: "Закрыть",
-    copy: "Скопировать сообщение",
-    language: "Язык интерфейса",
-    languageHint: "Только кнопки и системные названия. Ответ пишется на языке сообщения.",
-    tabAgents: "Агенты",
-    tabLlm: "LLM",
-    tabOcr: "Источники",
-    groupOcr: "Распознавание",
-    groupOffice: "Офис",
-    groupMail: "Почта",
-    groupMarkup: "Разметка",
-    groupNotepad: "Блокнот",
-    groupCode: "Код",
-    sourcesProjects: "Проекты",
-    sourcesProjectsHint: "Отмеченные проиндексированные проекты ищутся вместе с текущим.",
-    sourcesNone: "Других проиндексированных проектов нет",
-    tabVoice: "Голос",
-    tabSchema: "Схема",
-    temperature: "Температура",
-    topP: "Top-p",
-    topK: "Top-k",
-    context: "Контекстное окно",
-    agentName: "Имя",
-    agentRole: "Роль",
-    agentFile: "Файл",
-    agentFileHint: "Путь к md-файлу на этом компьютере. Ссылка, вход, инструкция и формат ответа читаются из текста файла.",
-    pickFile: "Выбрать",
-    agentsCatalog: "Агенты",
-    report: "Отчёт",
-    metricTurns: "Ходы",
-    metricCompletion: "Токены ответа",
-    metricTime: "Время",
-    metricErrors: "Ошибки",
-    metricTruncated: "Обрезано",
-    metricEmpty: "Пустой поиск",
-    metricFiles: "Файлы в ответах",
-    metricPerTurn: "за ход",
-    metricPerChat: "за чат",
-    statusReportFailed: "Отчёт не открылся: {name}",
-    newAgent: "Новый агент",
-    editAgent: "Изменить агента",
-    deleteAgent: "Удалить агента",
-    confirmDeleteAgent: "Удалить агента «{name}»? Отметки в проектах снимутся.",
-    delete: "Удалить",
-    ocrCheck: "Распознавать картинки и сканы",
-    ocrHint: "Форматы: jpeg, png, tiff, webp и страницы pdf без текста.",
-    voiceCheck: "Кнопка записи в чате",
-    voiceReady: "Whisper ONNX найден.",
-    voiceMissing: "Для голоса положите ONNX Whisper в models_cache/whisper-base.",
-    save: "Сохранить",
-    you: "Вы",
-    assistant: "Ассистент",
-    thinking: "Поиск по проекту и генерация ответа…",
-    statusThinking: "Ассистент думает…",
-    promptFolder: "Путь к папке документов",
-    promptProject: "Имя проекта",
-    promptProjectDefault: "Проект",
-    promptChat: "Имя чата",
-    settingsFor: "проект «{name}»",
-    settingsNoProject: "сначала выберите проект",
-    confirmTitle: "Подтверждение",
-    ok: "ОК",
-    cancel: "Отмена",
-    confirmDelete: "Удалить проект из jobless? Папка на диске останется.",
-    confirmDeleteChat: "Удалить этот чат?",
-    deleteChat: "Удалить чат",
-    statusProjectAdded: "Проект «{name}» добавлен",
-    statusProjectRenamed: "Проект переименован: {name}",
-    statusProjectDeleted: "Проект удалён",
-    statusChatAdded: "Чат добавлен",
-    statusChatDeleted: "Чат «{name}» удалён",
-    statusSynced: "Синхронизация завершена",
-    statusSyncFailed: "Синхронизация не выполнена: {name}",
-    statusSyncing: "Синхронизация…",
-    statusIndexing: "Индексация проекта… чат откроется, когда файлы будут в базе",
-    statusIndexed: "Индексация завершена. Файлы проекта в базе, можно спрашивать",
-    statusIndexFailed: "Индексация не завершилась: {name}",
-    statusSettings: "Настройки проекта сохранены",
-    statusAgents: "Агенты проекта обновлены",
-    statusAgentSaved: "Агент «{name}» сохранён",
-    statusAgentDeleted: "Агент «{name}» удалён",
-    selectAll: "Все",
-    statusChooseAgent: "Сначала выберите агента",
-    statusReplyFailed: "Ответ не получен: {name}",
-    statusCopied: "Текст скопирован",
-    statusCopyFailed: "Не удалось скопировать текст",
-    statusHistoryFailed: "История чата не загрузилась: {name}",
-    statusAgentNew: "Новый агент",
-    statusAgentEdit: "Изменение агента «{name}»",
-    statusAgentFields: "Укажите имя, роль и путь к md-файлу",
-    seconds: "с",
-    flowRequest: "Запрос",
-    flowRag: "RAG",
-    nodeUser: "Сообщение",
-    nodeRoute: "Оркестратор",
-    nodeRag: "RAG",
-    nodeAnswer: "Ответ",
-    nodeChunks: "Чанки",
-    nodeEmbed: "e5",
-    nodeRerank: "Rerank",
-    statusSaved: "Чат сохранён: {name}",
-    statusSaveFailed: "Не удалось сохранить: {name}",
-    layerSource: "Сорсинг",
-    layerDb: "DB",
-    layerServices: "Сервисы",
-    layerChats: "Чаты",
-    layerAgents: "Агенты",
-    layerWeb: "Веб",
-    layerLlm: "LLM",
-    layerLlama: "llama",
-    fileCount: "{n} файлов",
-    chunkCount: "{n} фрагментов",
-    chatOne: "чат",
-    chatMany: "чатов",
-    messageOne: "сообщение",
-    messageMany: "сообщений",
-    agentOne: "агент",
-    agentMany: "агентов",
-    agentNone: "нет агентов",
-    webOn: "внешние ссылки",
-    webOff: "нет агентов",
-    nodeVoice: "Голос",
-    nodeSync: "Синхронизация",
-    nodeExport: "Экспорт",
-    zoomIn: "Увеличить",
-    zoomOut: "Уменьшить",
-    badJson: "Параметры должны быть JSON",
-    bannerExternal: "Модель читается вне папки проекта. Чтобы перенос работал без установки, скопируйте {file} в models_cache.",
-    bannerMissing: "Положите официальный {file} в папку models_cache. Файл: <a href=\"{href}\" target=\"_blank\">Qwen2.5-Coder-7B-Instruct-GGUF</a>. Один файл, без частей 00001-of-00002.",
-  },
-  en: {
-    appTitle: "jobless",
-    projects: "Projects",
-    sideProject: "Projects",
-    sideAgent: "Agents",
-    noProject: "No project",
-    noChat: "No chat",
-    addProject: "Add project",
-    deleteProject: "Delete project",
-    newChat: "New chat",
-    sync: "Sync",
-    toggleProjects: "Show chats",
-    renameProject: "Rename project",
-    renameChat: "Rename chat",
-    saveChat: "Save chat",
-    searchChats: "Search chats",
-    searchPlaceholder: "Word or phrase",
-    searchProject: "Project",
-    searchChat: "Chat",
-    searchText: "Text",
-    searchEmpty: "Nothing found",
-    searchBusy: "Searching chats…",
-    searchFailed: "Search failed: {name}",
-    settings: "Settings",
-    minimize: "Minimize chat",
-    closeChat: "Close chat",
-    attach: "Add a document",
-    message: "Message",
-    mic: "Voice input",
-    send: "Send",
-    close: "Close",
-    copy: "Copy message",
-    language: "Interface language",
-    languageHint: "Buttons and system names only. The reply uses the language of the message.",
-    tabAgents: "Agents",
-    tabLlm: "LLM",
-    tabOcr: "Sources",
-    groupOcr: "OCR",
-    groupOffice: "Office",
-    groupMail: "Mail",
-    groupMarkup: "Markup",
-    groupNotepad: "Notepad",
-    groupCode: "Code",
-    sourcesProjects: "Projects",
-    sourcesProjectsHint: "Checked indexed projects are searched together with the current one.",
-    sourcesNone: "No other indexed projects",
-    tabVoice: "Voice",
-    tabSchema: "Schema",
-    temperature: "Temperature",
-    topP: "Top-p",
-    topK: "Top-k",
-    context: "Context window",
-    agentName: "Name",
-    agentRole: "Role",
-    agentFile: "File",
-    agentFileHint: "Path to an md file on this computer. The link, input, instruction, and reply format are read from the file.",
-    pickFile: "Choose",
-    agentsCatalog: "Agents",
-    report: "Report",
-    metricTurns: "Turns",
-    metricCompletion: "Reply tokens",
-    metricTime: "Time",
-    metricErrors: "Errors",
-    metricTruncated: "Cut off",
-    metricEmpty: "Empty search",
-    metricFiles: "Files in replies",
-    metricPerTurn: "per turn",
-    metricPerChat: "per chat",
-    statusReportFailed: "Report did not open: {name}",
-    newAgent: "New agent",
-    editAgent: "Edit agent",
-    deleteAgent: "Delete agent",
-    confirmDeleteAgent: "Delete agent “{name}”? Project marks will be cleared.",
-    delete: "Delete",
-    ocrCheck: "Read images and scans",
-    ocrHint: "Formats: jpeg, png, tiff, webp, and PDF pages without text.",
-    voiceCheck: "Record button in the chat",
-    voiceReady: "Whisper ONNX is present.",
-    voiceMissing: "For voice, put a Whisper ONNX model in models_cache/whisper-base.",
-    save: "Save",
-    you: "You",
-    assistant: "Assistant",
-    thinking: "Searching the project and writing a reply…",
-    statusThinking: "The assistant is thinking…",
-    promptFolder: "Path to the document folder",
-    promptProject: "Project name",
-    promptProjectDefault: "Project",
-    promptChat: "Chat name",
-    settingsFor: "project “{name}”",
-    settingsNoProject: "choose a project first",
-    confirmTitle: "Confirm",
-    ok: "OK",
-    cancel: "Cancel",
-    confirmDelete: "Remove this project from jobless? The folder on disk stays.",
-    confirmDeleteChat: "Delete this chat?",
-    deleteChat: "Delete chat",
-    statusProjectAdded: "Project “{name}” added",
-    statusProjectRenamed: "Project renamed: {name}",
-    statusProjectDeleted: "Project removed",
-    statusChatAdded: "Chat added",
-    statusChatDeleted: "Chat “{name}” deleted",
-    statusSynced: "Sync finished",
-    statusSyncFailed: "Sync failed: {name}",
-    statusSyncing: "Syncing…",
-    statusIndexing: "Indexing the project… the chat opens when the files are in the database",
-    statusIndexed: "Indexing finished. Project files are in the database, you can ask",
-    statusIndexFailed: "Indexing did not finish: {name}",
-    statusSettings: "Project settings saved",
-    statusAgents: "Project agents updated",
-    statusAgentSaved: "Agent “{name}” saved",
-    statusAgentDeleted: "Agent “{name}” deleted",
-    selectAll: "All",
-    statusChooseAgent: "Choose an agent first",
-    statusReplyFailed: "No reply: {name}",
-    statusCopied: "Text copied",
-    statusCopyFailed: "Could not copy the text",
-    statusHistoryFailed: "Chat history did not load: {name}",
-    statusAgentNew: "New agent",
-    statusAgentEdit: "Editing agent “{name}”",
-    statusAgentFields: "Enter a name, a role, and a path to an md file",
-    seconds: "s",
-    flowRequest: "Request",
-    flowRag: "RAG",
-    nodeUser: "Message",
-    nodeRoute: "Orchestrator",
-    nodeRag: "RAG",
-    nodeAnswer: "Reply",
-    nodeChunks: "Chunks",
-    nodeEmbed: "e5",
-    nodeRerank: "Rerank",
-    statusSaved: "Chat saved: {name}",
-    statusSaveFailed: "Could not save: {name}",
-    layerSource: "Sourcing",
-    layerDb: "DB",
-    layerServices: "Services",
-    layerChats: "Chats",
-    layerAgents: "Agents",
-    layerWeb: "Web",
-    layerLlm: "LLM",
-    layerLlama: "llama",
-    fileCount: "{n} files",
-    chunkCount: "{n} chunks",
-    chatOne: "chat",
-    chatMany: "chats",
-    messageOne: "message",
-    messageMany: "messages",
-    agentOne: "agent",
-    agentMany: "agents",
-    agentNone: "no agents",
-    webOn: "external links",
-    webOff: "no agents",
-    nodeVoice: "Voice",
-    nodeSync: "Sync",
-    nodeExport: "Export",
-    zoomIn: "Zoom in",
-    zoomOut: "Zoom out",
-    badJson: "Parameters must be JSON",
-    bannerExternal: "The model is outside the project folder. Copy {file} into models_cache so the folder works on another computer.",
-    bannerMissing: "Put the official {file} into models_cache. File: <a href=\"{href}\" target=\"_blank\">Qwen2.5-Coder-7B-Instruct-GGUF</a>. One file, not the 00001-of-00002 parts.",
-  },
+const STRINGS = {
+  appTitle: "jobless",
+  projects: "Projects",
+  sideProject: "Projects",
+  sideAgent: "Agents",
+  noProject: "No project",
+  noChat: "No chat",
+  addProject: "Add project",
+  deleteProject: "Delete project",
+  newChat: "New chat",
+  sync: "Sync",
+  toggleProjects: "Show chats",
+  renameProject: "Rename project",
+  renameChat: "Rename chat",
+  saveChat: "Save chat",
+  searchChats: "Search chats",
+  searchPlaceholder: "Word or phrase",
+  searchProject: "Project",
+  searchChat: "Chat",
+  searchText: "Text",
+  searchEmpty: "Nothing found",
+  searchBusy: "Searching chats…",
+  searchFailed: "Search failed: {name}",
+  settings: "Settings",
+  minimize: "Minimize chat",
+  closeChat: "Close chat",
+  attach: "Add a document",
+  message: "Message",
+  send: "Send",
+  close: "Close",
+  copy: "Copy message",
+  tabAgents: "Agents",
+  tabLlm: "LLM",
+  tabOcr: "Sources",
+  groupOcr: "OCR",
+  groupOffice: "Office",
+  groupMail: "Mail",
+  groupMarkup: "Markup",
+  groupNotepad: "Notepad",
+  groupCode: "Code",
+  sourcesProjects: "Projects",
+  sourcesProjectsHint: "Checked indexed projects are searched together with the current one.",
+  sourcesNone: "No other indexed projects",
+  tabSchema: "Schema",
+  temperature: "Temperature",
+  topP: "Top-p",
+  topK: "Top-k",
+  context: "Context window",
+  agentName: "Name",
+  agentRole: "Role",
+  agentFile: "File",
+  agentFileHint: "Path to an md file on this computer. The link, input, instruction, and reply format are read from the file.",
+  pickFile: "Choose",
+  agentsCatalog: "Agents",
+  report: "Report",
+  metricTurns: "Turns",
+  metricCompletion: "Reply tokens",
+  metricTime: "Time",
+  metricErrors: "Errors",
+  metricTruncated: "Cut off",
+  metricEmpty: "Empty search",
+  metricFiles: "Files in replies",
+  metricPerTurn: "per turn",
+  metricPerChat: "per chat",
+  statusReportFailed: "Report did not open: {name}",
+  newAgent: "New agent",
+  editAgent: "Edit agent",
+  deleteAgent: "Delete agent",
+  confirmDeleteAgent: "Delete agent “{name}”? Project marks will be cleared.",
+  delete: "Delete",
+  ocrCheck: "Read images and scans",
+  ocrHint: "Formats: jpeg, png, tiff, webp, and PDF pages without text.",
+  save: "Save",
+  you: "You",
+  assistant: "Assistant",
+  thinking: "Searching the project and writing a reply…",
+  statusThinking: "The assistant is thinking…",
+  promptFolder: "Path to the document folder",
+  promptProject: "Project name",
+  promptProjectDefault: "Project",
+  promptChat: "Chat name",
+  settingsFor: "project “{name}”",
+  settingsNoProject: "choose a project first",
+  confirmTitle: "Confirm",
+  ok: "OK",
+  cancel: "Cancel",
+  confirmDelete: "Remove this project from jobless? The folder on disk stays.",
+  confirmDeleteChat: "Delete this chat?",
+  deleteChat: "Delete chat",
+  statusProjectAdded: "Project “{name}” added",
+  statusProjectRenamed: "Project renamed: {name}",
+  statusProjectDeleted: "Project removed",
+  statusChatAdded: "Chat added",
+  statusChatDeleted: "Chat “{name}” deleted",
+  statusSynced: "Sync finished",
+  statusSyncFailed: "Sync failed: {name}",
+  statusSyncing: "Syncing…",
+  statusIndexing: "Indexing the project… the chat opens when the files are in the database",
+  statusIndexed: "Indexing finished. Project files are in the database, you can ask",
+  statusIndexFailed: "Indexing did not finish: {name}",
+  statusSettings: "Project settings saved",
+  statusAgents: "Project agents updated",
+  statusAgentSaved: "Agent “{name}” saved",
+  statusAgentDeleted: "Agent “{name}” deleted",
+  selectAll: "All",
+  statusChooseAgent: "Choose an agent first",
+  statusReplyFailed: "No reply: {name}",
+  statusCopied: "Text copied",
+  statusCopyFailed: "Could not copy the text",
+  statusHistoryFailed: "Chat history did not load: {name}",
+  statusAgentNew: "New agent",
+  statusAgentEdit: "Editing agent “{name}”",
+  statusAgentFields: "Enter a name, a role, and a path to an md file",
+  seconds: "s",
+  flowRequest: "Request",
+  flowRag: "RAG",
+  nodeUser: "Message",
+  nodeRoute: "Orchestrator",
+  nodeRag: "RAG",
+  nodeAnswer: "Reply",
+  nodeChunks: "Chunks",
+  nodeEmbed: "e5",
+  nodeRerank: "Rerank",
+  statusSaved: "Chat saved: {name}",
+  statusSaveFailed: "Could not save: {name}",
+  layerSource: "Sourcing",
+  layerDb: "DB",
+  layerServices: "Services",
+  layerChats: "Chats",
+  layerAgents: "Agents",
+  layerWeb: "Web",
+  layerLlm: "LLM",
+  layerLlama: "llama",
+  fileCount: "{n} files",
+  chunkCount: "{n} chunks",
+  chatOne: "chat",
+  chatMany: "chats",
+  messageOne: "message",
+  messageMany: "messages",
+  agentOne: "agent",
+  agentMany: "agents",
+  agentNone: "no agents",
+  webOn: "external links",
+  webOff: "no agents",
+  nodeSync: "Sync",
+  nodeExport: "Export",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  badJson: "Parameters must be JSON",
+  bannerExternal: "The model is outside the project folder. Copy {file} into models_cache so the folder works on another computer.",
+  bannerMissing: "Put the official {file} into models_cache. File: <a href=\"{href}\" target=\"_blank\">Qwen2.5-Coder-7B-Instruct-GGUF</a>. One file, not the 00001-of-00002 parts.",
 };
 
 const state = {
@@ -346,7 +175,6 @@ const state = {
   chatId: null,
   agentId: null,
   catalog: [],
-  recording: null,
   searchHits: [],
   searchQuery: "",
   searchSeq: 0,
@@ -357,17 +185,16 @@ const state = {
   schema: null,
   report: null,
   userZoom: false,
-  lang: localStorage.getItem("llm-home-lang") === "en" ? "en" : "ru",
   indexReady: false,
   announceIndex: null,
 };
 
 function t(key) {
-  return (I18N[state.lang] || I18N.ru)[key] || I18N.ru[key] || key;
+  return STRINGS[key] || key;
 }
 
 function paintChrome() {
-  document.documentElement.lang = state.lang;
+  document.documentElement.lang = "en";
   document.querySelectorAll("[data-i18n]").forEach((node) => {
     node.textContent = t(node.dataset.i18n);
   });
@@ -380,24 +207,6 @@ function paintChrome() {
   const project = currentProject();
   if (!project) document.getElementById("project-name").textContent = t("noProject");
   if (!state.chatId) document.getElementById("chat-name").textContent = t("noChat");
-  const language = document.getElementById("language");
-  if (language) language.value = state.lang;
-}
-
-function setLanguage(lang) {
-  const next = lang === "en" ? "en" : "ru";
-  const changed = next !== state.lang;
-  state.lang = next;
-  localStorage.setItem("llm-home-lang", state.lang);
-  paintChrome();
-  refreshRuntime();
-  renderSideAgents();
-  if (state.schema) drawGraph();
-  if (!document.getElementById("search").hidden && state.searchQuery && state.searchHits) renderSearchHits();
-  if (state.report && !document.getElementById("report").hidden) renderReport();
-  if (changed && state.chatId && state.projectId) {
-    openChat({ id: state.chatId, name: document.getElementById("chat-name").textContent }, { keepFocus: true });
-  }
 }
 
 function paintIcons() {
@@ -420,7 +229,6 @@ function paintIcons() {
     minimize: icons.min,
     "close-chat": icons.close,
     attach: icons.clip,
-    mic: icons.mic,
     send: icons.send,
     "save-settings": icons.save,
     "close-settings": icons.close,
@@ -492,7 +300,7 @@ function projectIndexed(project) {
 
 function lockComposer(locked) {
   state.indexReady = !locked;
-  for (const id of ["input", "send", "attach", "mic", "add-chat"]) {
+  for (const id of ["input", "send", "attach", "add-chat"]) {
     const node = document.getElementById(id);
     if (node) node.disabled = locked;
   }
@@ -666,7 +474,6 @@ async function openProject(projectId, reloadChats) {
     document.getElementById("messages").innerHTML = "";
   }
   paintSelection();
-  await adoptProjectLanguage(projectId);
   paintScope();
   followIndex(projectId);
   if (!document.getElementById("settings").hidden) await openSettings();
@@ -983,10 +790,6 @@ function paintMeta(bubble, meta) {
 async function refreshRuntime() {
   const status = await api("/api/runtime");
   const banner = document.getElementById("banner");
-  const voice = document.getElementById("voice-status");
-  if (voice) {
-    voice.textContent = status.whisper_ready ? t("voiceReady") : t("voiceMissing");
-  }
   if (status.ready && status.bundled) {
     banner.hidden = true;
     return;
@@ -1157,8 +960,6 @@ function settingsBody(form) {
     rag_projects: [...document.querySelectorAll("#ocr-list input[data-project]:checked")]
       .map((node) => node.dataset.project)
       .join(","),
-    voice_enabled: form.voice_enabled.checked,
-    language: form.language.value === "en" ? "en" : "ru",
   };
 }
 
@@ -1251,13 +1052,6 @@ function drawGraph() {
     </svg>`;
   const label = document.getElementById("zoom-label");
   if (label) label.textContent = `${Math.round(state.scale * 100)}%`;
-}
-
-async function adoptProjectLanguage(projectId) {
-  const settings = await api(`/api/projects/${projectId}/settings`);
-  const lang = settings.language === "en" ? "en" : "ru";
-  if (lang === state.lang) return;
-  setLanguage(lang);
 }
 
 const REPORT_METRICS = [
@@ -1708,7 +1502,6 @@ async function saveProjectAgents() {
 async function openSettings() {
   if (!state.projectId) return;
   const form = document.getElementById("settings-form");
-  form.language.value = state.lang;
   paintScope();
   document.getElementById("settings").hidden = false;
   const [, settings, projects] = await Promise.all([
@@ -1722,8 +1515,6 @@ async function openSettings() {
   ["temperature", "top_p", "top_k"].forEach((name) => syncSlider(form[name]));
   form.context.value = settings.context;
   renderSources(settings, projects);
-  form.voice_enabled.checked = settings.voice_enabled;
-  form.language.value = settings.language === "en" ? "en" : "ru";
   state.schema = await api(`/api/projects/${state.projectId}/schema`);
   state.userZoom = false;
   drawGraph();
@@ -1925,17 +1716,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       await ask("alert", error.message);
     }
   };
-  document.getElementById("language").onchange = async () => {
-    const form = document.getElementById("settings-form");
-    setLanguage(form.language.value);
-    if (!state.projectId || !form.top_p.value) return;
-    await api(`/api/projects/${state.projectId}/settings`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settingsBody(form)),
-    });
-    status("statusSettings");
-  };
   document.querySelectorAll(".slider input").forEach((input) => {
     input.addEventListener("input", () => syncSlider(input));
     syncSlider(input);
@@ -1953,7 +1733,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     event.preventDefault();
     const form = event.target;
     if (!state.projectId) {
-      setLanguage(form.language.value);
       document.getElementById("settings").hidden = true;
       return;
     }
@@ -1962,7 +1741,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settingsBody(form)),
     });
-    setLanguage(form.language.value);
     document.getElementById("settings").hidden = true;
     status("statusSettings");
   };
@@ -1990,36 +1768,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const body = new FormData();
     body.append("file", file);
     await api(`/api/projects/${state.projectId}/chats/${state.chatId}/files`, { method: "POST", body });
-  };
-  document.getElementById("mic").onclick = async () => {
-    if (state.recording) {
-      state.recording.stop();
-      return;
-    }
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (error) {
-      await ask("alert", error.message);
-      return;
-    }
-    const recorder = new MediaRecorder(stream);
-    const parts = [];
-    recorder.ondataavailable = (event) => parts.push(event.data);
-    recorder.onstop = async () => {
-      stream.getTracks().forEach((track) => track.stop());
-      state.recording = null;
-      const body = new FormData();
-      body.append("file", new Blob(parts, { type: "audio/webm" }), "voice.webm");
-      try {
-        const result = await api(`/api/projects/${state.projectId}/voice`, { method: "POST", body });
-        document.getElementById("input").value = result.text;
-      } catch (error) {
-        await ask("alert", error.message);
-      }
-    };
-    state.recording = recorder;
-    recorder.start();
   };
   const composer = document.getElementById("composer");
   document.getElementById("input").addEventListener("keydown", (event) => {

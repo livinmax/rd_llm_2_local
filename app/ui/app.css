@@ -456,18 +456,6 @@ textarea { resize: vertical; min-height: 96px; flex: 1; width: auto; min-width: 
 
 .scope { color: var(--leaf); font-size: 13px; }
 
-.sheet header .lang {
-  margin: 0 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.lang select { width: auto; }
-
 .tabs button { border: 0; background: transparent; padding: 6px 8px; cursor: pointer; }
 .tabs button.active { border-bottom: 2px solid var(--center); }
 
@@ -505,7 +493,7 @@ textarea { resize: vertical; min-height: 96px; flex: 1; width: auto; min-width: 
   opacity: 0.72;
 }
 
-#agent-list, [data-panel="ocr"], [data-panel="voice"] { overflow-x: clip; max-width: 100%; }
+#agent-list, [data-panel="ocr"] { overflow-x: clip; max-width: 100%; }
 
 .catalog-list, #agent-list { flex: 1; min-height: 0; overflow-x: clip; }
 

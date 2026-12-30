@@ -79,7 +79,7 @@ def _embedder():
     with _lock:
         folder = embed_folder()
         if folder is None:
-            raise FileNotFoundError("Нет models_cache/e5-base (model.onnx и tokenizer.json).")
+            raise FileNotFoundError("Missing models_cache/e5-base (model.onnx and tokenizer.json).")
         if _embed_session is None:
             _embed_session, _embed_tokenizer = _load(folder, 256)
         return _embed_session, _embed_tokenizer

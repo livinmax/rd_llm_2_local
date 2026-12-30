@@ -1,24 +1,24 @@
 ---
 kind: screenshot
-keywords: снимок, скрин, screenshot
-input: вопрос пользователя
-output: путь к файлу на рабочем столе
+keywords: screenshot, screen shot, capture screen
+input: user question
+output: path to a file on the desktop
 ---
 
-# Снимок экрана
+# Screenshot
 
-Локальный агент. Делает снимок текущего экрана и сохраняет файл PNG на рабочий стол. Текст со снимка не распознаёт.
+Local agent. Captures the current screen and saves a PNG file on the desktop. It does not read text from the image.
 
-## Вход
+## Input
 
-Просьба сделать снимок экрана.
+A request to take a screenshot.
 
-## Инструкция
+## Instruction
 
-1. Сними весь текущий экран.
-2. Сохрани файл PNG на рабочий стол.
-3. Верни путь к файлу.
+1. Capture the whole current screen.
+2. Save a PNG file on the desktop.
+3. Return the file path.
 
-## Формат ответа
+## Reply format
 
-Путь к файлу PNG на рабочем столе.
+The path to the PNG file on the desktop.

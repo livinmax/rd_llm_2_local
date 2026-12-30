@@ -19,8 +19,6 @@ DEFAULT_SETTINGS = {
     "top_k": "20",
     "context": "4096",
     "ocr_enabled": "1",
-    "voice_enabled": "1",
-    "language": "ru",
 }
 
 

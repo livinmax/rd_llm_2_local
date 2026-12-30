@@ -1,25 +1,25 @@
 ---
 kind: browser
-keywords: браузер, edge, chrome, вкладк, открытую страниц, открытая страниц, открытые страниц, открытых страниц
-input: вопрос пользователя
-output: адрес, заголовок и текст открытых страниц
+keywords: browser, edge, chrome, tab, open page, open pages
+input: user question
+output: address, title, and text of open pages
 ---
 
-# Браузер
+# Browser
 
-Локальный агент. Читает страницы, которые уже открыты в Microsoft Edge и Google Chrome на этом компьютере.
+Local agent. Reads pages that are already open in Microsoft Edge and Google Chrome on this computer.
 
-## Вход
+## Input
 
-Вопрос пользователя о том, что сейчас открыто в браузере.
+The user question about what is currently open in the browser.
 
-## Инструкция
+## Instruction
 
-1. Найди видимые окна Edge и Chrome.
-2. Для каждого окна возьми заголовок, адресную строку и видимый текст страницы.
-3. Не читай пароли, cookies и сохранённые данные входа.
-4. Верни текст страниц, чтобы по нему можно было ответить на вопрос.
+1. Find visible Edge and Chrome windows.
+2. For each window, take the title, address bar, and visible page text.
+3. Do not read passwords, cookies, or saved sign-in data.
+4. Return the page text so the question can be answered from it.
 
-## Формат ответа
+## Reply format
 
-По каждой странице: программа, заголовок, адрес, затем фрагмент текста. Если адрес или текст недоступны, верни хотя бы заголовок окна.
+For each page: program, title, address, then a text excerpt. If the address or text is unavailable, return at least the window title.

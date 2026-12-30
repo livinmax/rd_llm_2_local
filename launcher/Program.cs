@@ -16,7 +16,7 @@ internal static class Program
             if (!File.Exists(pythonExe))
             {
                 MessageBox.Show(
-                    "В папке нет переносного Python (runtime\\python).\nКопируйте всю папку проекта, не один exe. На новом компьютере ничего ставить не нужно.",
+                    "This folder has no portable Python (runtime\\python).\nCopy the whole project folder, not only the exe.",
                     "jobless",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -56,7 +56,7 @@ internal static class Program
         string[] files = Directory.GetFiles(pythonDir, "python*._pth");
         if (files.Length == 0)
         {
-            throw new InvalidOperationException("В переносном Python нет файла ._pth.");
+            throw new InvalidOperationException("The portable Python has no ._pth file.");
         }
         File.WriteAllText(files[0], "python310.zip\r\n.\r\nLib\r\n..\\..\r\nLib\\site-packages\r\nimport site\r\n");
     }

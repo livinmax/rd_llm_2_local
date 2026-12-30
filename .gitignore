@@ -5,6 +5,8 @@ __pycache__/
 data/
 models_cache/**
 !models_cache/manifest.json
-!models_cache/weights.path
 !models_cache/.gitkeep
+runtime/
 llm-home.exe
+831/
+Screenshot*.png

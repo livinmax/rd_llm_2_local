@@ -1,26 +1,26 @@
 ---
 kind: outlook
-keywords: почт, письм, outlook, inbox, mail, входящ
-input: вопрос пользователя
-output: список писем и короткая сводка
+keywords: mail, inbox, outlook, email, message
+input: user question
+output: a list of messages and a short summary
 ---
 
 # Outlook
 
-Локальный агент. Читает уже открытый ящик Outlook на этом компьютере. Письма не отправляет, не удаляет и не пересылает.
+Local agent. Reads the Outlook mailbox that is already open on this computer. It does not send, delete, or forward messages.
 
-## Вход
+## Input
 
-Вопрос пользователя: сколько писем посмотреть и о чём они. По умолчанию берутся последние письма входящих.
+The user question: how many messages to look at and what they are about. By default the latest inbox messages are used.
 
-## Инструкция
+## Instruction
 
-1. Подключись к Outlook через уже настроенный профиль на этом компьютере.
-2. Возьми последние письма входящих: отправитель, тема, дата и начало текста.
-3. Сложи их в папку проекта `agent-mail`, чтобы синхронизация занесла текст в поиск.
-4. Верни список, по которому можно ответить: кто писал, о чём письмо, что важно.
-5. Не проси пароль и не выходи в интернет.
+1. Connect to Outlook through the profile already set up on this computer.
+2. Take the latest inbox messages: sender, subject, date, and the start of the body.
+3. Write them into the project folder `agent-mail` so sync can add the text to search.
+4. Return a list that can be used to answer: who wrote, what the message is about, and what matters.
+5. Do not ask for a password and do not go to the internet.
 
-## Формат ответа
+## Reply format
 
-Краткий список писем, затем сводка в два-четыре предложения. В конце укажи, что текст записан в поиск проекта.
+A short list of messages, then a two-to-four sentence summary. At the end, say that the text was written into project search.

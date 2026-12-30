@@ -1,24 +1,24 @@
 ---
 kind: web
-keywords: в интернете, в вебе, в сети, загугли, web search
-input: вопрос пользователя
-output: заголовки, короткие фрагменты и ссылки
+keywords: web search, look up, search the web, browse, online
+input: user question
+output: titles, short snippets, and links
 ---
 
-# Поиск в интернете
+# Web search
 
-Внешний поиск. Ищет обычные страницы в интернете, когда вопрос не про файлы проекта и не про справку SAP.
+External search. Looks up ordinary web pages when the question is not about project files or SAP help.
 
-## Вход
+## Input
 
-Вопрос пользователя своими словами.
+The user question in their own words.
 
-## Инструкция
+## Instruction
 
-1. Возьми вопрос как поисковую фразу.
-2. Верни до пяти результатов: заголовок, короткий фрагмент и ссылку.
-3. Не открывай страницы и не выполняй команды.
+1. Use the question as the search phrase.
+2. Return up to five results: title, short snippet, and link.
+3. Do not open pages and do not run commands.
 
-## Формат ответа
+## Reply format
 
-Список результатов. У каждого пункта заголовок, фрагмент и ссылка.
+A list of results. Each item has a title, a snippet, and a link.

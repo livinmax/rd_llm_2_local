@@ -38,39 +38,16 @@ GGUF_NAME = "qwen2.5-coder-7b-instruct-q4_k_m.gguf"
 LLM_CONTEXT = 8192
 _MIN_GGUF_BYTES = 4_600_000_000
 
-SYSTEM_PROMPTS = {
-    "ru": (
-        "Ты jobless, ассистент по документам одного проекта. "
-        "Отвечай по фрагментам и карточке кейса. Не выдумывай файлы. "
-        "Не проси прислать скрины или текст: они уже во фрагментах. Не пиши, что не можешь проверить скрины. "
-        "Цитируй номера, суммы, валюты, категории и имена программ как во фрагменте. "
-        "Если во фрагментах нет тела метода, так и напиши. Не подставляй соседние имена класса, джоба или таблицы. "
-        "Один факт можно ответить коротко. На причину, шаги, ошибку, расхождение, таблицу и воспроизведение "
-        "назови заказ, сумму, категорию, статус и шаг из фрагментов. "
-        "Ссылки из внешнего текста сохраняй. Отвечай по-русски, код оставляй как код."
-    ),
-    "en": (
-        "You are jobless, an assistant for the documents of one project. "
-        "Answer from the excerpts and the case card. Do not invent files. "
-        "Do not ask for screenshots or text: they are already in the excerpts. Do not say you cannot check screenshots. "
-        "Quote numbers, amounts, currencies, categories, and program names as they appear in the excerpts. "
-        "If the excerpts have no method body, say so. Do not fill in a nearby class, job, or table name. "
-        "A single fact may be one short line. For a cause, steps, an error, a mismatch, a table, or how to reproduce, "
-        "name the order, amount, category, status, and step from the excerpts. "
-        "Keep links from the external text. Answer in English and leave code as code."
-    ),
-    "same": (
-        "You are jobless, an assistant for the documents of one project. "
-        "Answer from the excerpts and the case card. Do not invent files. "
-        "Do not ask for screenshots or text: they are already in the excerpts. Do not say you cannot check screenshots. "
-        "Quote numbers, amounts, currencies, categories, and program names as they appear in the excerpts. "
-        "If the excerpts have no method body, say so. Do not fill in a nearby class, job, or table name. "
-        "A single fact may be one short line. For a cause, steps, an error, a mismatch, a table, or how to reproduce, "
-        "name the order, amount, category, status, and step from the excerpts. "
-        "Keep links from the external text. Answer in the same language as the user and leave code as code."
-    ),
-}
-SYSTEM_PROMPT = SYSTEM_PROMPTS["ru"]
+SYSTEM_PROMPT = (
+    "You are jobless, an assistant for the documents of one project. "
+    "Answer from the excerpts and the case card. Do not invent files. "
+    "Do not ask for screenshots or text: they are already in the excerpts. Do not say you cannot check screenshots. "
+    "Quote numbers, amounts, currencies, categories, and program names as they appear in the excerpts. "
+    "If the excerpts have no method body, say so. Do not fill in a nearby class, job, or table name. "
+    "A single fact may be one short line. For a cause, steps, an error, a mismatch, a table, or how to reproduce, "
+    "name the order, amount, category, status, and step from the excerpts. "
+    "Keep links from the external text. Answer in English and leave code as code."
+)
 
 
 def load_manifest() -> dict:
@@ -78,17 +55,16 @@ def load_manifest() -> dict:
 
 
 def weights_dir() -> Path:
+    """Optional extra folder with GGUF files. Defaults to models_cache."""
     pointer = MODELS_DIR / "weights.path"
     if pointer.is_file():
         raw = pointer.read_text(encoding="utf-8").strip().strip('"')
         if raw:
             return Path(raw)
-    return Path(r"models_cache")
-
-
-def llm_dirs() -> tuple[Path, Path]:
-    """Download folder from weights.path, and the project models folder."""
-    return weights_dir(), MODELS_DIR
+    env = os.environ.get("LLM_HOME_WEIGHTS", "").strip().strip('"')
+    if env:
+        return Path(env)
+    return MODELS_DIR
 
 
 def _usable_gguf(path: Path) -> bool:
@@ -138,7 +114,7 @@ def gguf_file_small() -> Path | None:
 
 
 def gguf_file() -> Path | None:
-    """Official GGUF inside the project folder, then the folder from weights.path."""
+    """Official GGUF inside the project folder, then an optional extra weights folder."""
     bundled = MODELS_DIR / GGUF_NAME
     if _usable_gguf(bundled):
         return bundled

@@ -1,25 +1,25 @@
 ---
 kind: open_url
-keywords: открой, открыть, open site, open url, зайди на
-input: вопрос пользователя
-output: адрес, который открыт в браузере
+keywords: open site, open url, open page
+input: user question
+output: the address opened in the browser
 ---
 
-# Открыть сайт
+# Open a site
 
-Локальный агент. Открывает адрес в браузере по умолчанию. Страницу не читает и ничего на ней не нажимает.
+Local agent. Opens an address in the default browser. It does not read the page and does not click anything.
 
-## Вход
+## Input
 
-Адрес из вопроса, например https://www.youtube.com или youtube.com. Если в вопросе адреса нет, берётся ссылка из шапки этого файла.
+An address from the question, for example https://www.youtube.com or youtube.com. If the question has no address, the link in this file header is used.
 
-## Инструкция
+## Instruction
 
-1. Возьми первый адрес http или https из вопроса.
-2. Если адреса нет, возьми ссылку из шапки файла.
-3. Открой его в браузере по умолчанию.
-4. Верни адрес, который был открыт.
+1. Take the first http or https address from the question.
+2. If there is no address, take the link from the file header.
+3. Open it in the default browser.
+4. Return the address that was opened.
 
-## Формат ответа
+## Reply format
 
-Одна строка: открытый адрес.
+One line: the opened address.
